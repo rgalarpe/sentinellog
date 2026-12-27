@@ -87,6 +87,22 @@ export const MITRE_KNOWLEDGE_CORPUS: MitreKnowledgeChunk[] = [
     text: "Exposure of synthetic canary tokens (FLAG{CANARY_*}) confirms an active bypass of Layer-1 defenses requiring immediate closed-loop Virtual Patch generation, benign regression validation, and replay verification.",
   },
   {
+    id: "mitre-t1078-idor",
+    mitreId: "T1078",
+    title: "Valid Accounts — Broken Object Level Authorization (IDOR)",
+    owasp: "API1:2023 Broken Object Level Authorization",
+    vectors: ["IDOR / Broken Access Control"],
+    text: "Adversaries manipulate accountId query parameters or spoof x-tenant-scope headers on /invoices endpoints to read confidential billing records belonging to other tenants. Enforce strict server-side object ownership checks and reject tenant-scope override headers.",
+  },
+  {
+    id: "mitre-t1550-001-jwt",
+    mitreId: "T1550.001",
+    title: "Use Alternate Authentication Material — JWT alg:none Tampering",
+    owasp: "A07:2021 Identification and Authentication Failures",
+    vectors: ["JWT Token Tampering"],
+    text: "Attackers forge unsigned JSON Web Tokens specifying alg:none or mixed-case alg:NoNe (eyJhbGciOiJub25l / eyJhbGciOiJOb05l) in Authorization or x-session-token headers to bypass signature verification and escalate to admin claims. Enforce strict algorithm allowlists (RS256/EdDSA) and reject unsigned tokens.",
+  },
+  {
     id: "soc-benign-baseline",
     mitreId: "SOC-BASE-001",
     title: "Authorized Application Baseline Traffic",

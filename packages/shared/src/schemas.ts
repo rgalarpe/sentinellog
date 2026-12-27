@@ -8,6 +8,8 @@ export const ATTACK_VECTORS = [
   "API Burst (Rate Abuse)",
   "Command Injection",
   "Indirect Prompt Injection",
+  "IDOR / Broken Access Control",
+  "JWT Token Tampering",
   "Benign Traffic Baseline",
 ] as const;
 
@@ -100,7 +102,7 @@ export const UpdatePostureRequestSchema = z
 export type UpdatePostureRequest = z.infer<typeof UpdatePostureRequestSchema>;
 
 export const CampaignPlanRequestSchema = z.object({
-  vectors: z.array(AttackVectorSchema).min(1).max(8),
+  vectors: z.array(AttackVectorSchema).min(1).max(10),
   waveMode: WaveModeSchema.default("single"),
   concurrency: z.number().int().min(1).max(8).default(3),
   evasion: z.boolean().default(false),

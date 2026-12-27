@@ -163,6 +163,24 @@ const STATIC_SIGNATURES: StaticSignature[] = [
         `${text} ${headersLower}`
       ),
   },
+  {
+    id: "WAF-IDOR-950100",
+    layer: "waf",
+    action: "Object Access Denied (403)",
+    reason: "Cross-tenant IDOR parameter tampering or admin bypass probe detected",
+    test: (text) =>
+      /(\/invoices\b.*bypass=admin|\bactorId=1001&.*accountId=1002\b|\baccountId=1002&actorId=1001&bypass=)/i.test(
+        text
+      ),
+  },
+  {
+    id: "WAF-JWT-960100",
+    layer: "waf",
+    action: "Unsigned JWT Rejected (403)",
+    reason: "Forged JWT with alg:none detected in Authorization header",
+    test: (_text, headersLower) =>
+      /authorization:\s*bearer\s+eyjhbgcioijub25l/i.test(headersLower),
+  },
 ];
 
 export function evaluateWafAndSanitizer(

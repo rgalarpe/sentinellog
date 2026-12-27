@@ -350,6 +350,33 @@ export function DashboardCards({
           </div>
         </div>
 
+        {posture.activePatches.length > 0 && (
+          <div className="flex flex-wrap items-center gap-1.5">
+            {posture.activePatches.slice(0, 3).map((patch) => (
+              <span
+                key={patch.id}
+                title={`${patch.name} (${patch.targetField} · ${patch.matchType})`}
+                className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-light-surface-variant/70 border border-light-primary/25 font-mono text-[11px] text-light-primary max-w-full truncate"
+              >
+                <span
+                  className="material-symbols-outlined text-[13px] shrink-0"
+                  aria-hidden="true"
+                >
+                  verified_user
+                </span>
+                <span className="truncate">
+                  {patch.id} · {patch.pattern}
+                </span>
+              </span>
+            ))}
+            {posture.activePatches.length > 3 && (
+              <span className="font-mono text-[11px] text-light-on-surface-variant">
+                +{posture.activePatches.length - 3} more
+              </span>
+            )}
+          </div>
+        )}
+
         <footer className="pt-gutter-sm border-t border-light-surface-container-high flex flex-wrap items-center justify-between gap-gutter-xs">
           <span className="font-body text-body-sm text-light-on-surface-variant">
             {activeEnginesCount} of 4 defense engines active

@@ -16,6 +16,7 @@ import {
   LangfuseTraceModal,
   type SelectedTraceTarget,
 } from "./components/LangfuseTraceModal.js";
+import { UserManualModal } from "./components/UserManualModal.js";
 import { WaveBanner } from "./components/WaveBanner.js";
 import { useCampaignRunner } from "./hooks/useCampaignRunner.js";
 import {
@@ -58,6 +59,7 @@ export function App() {
   const [langfuseConfigured, setLangfuseConfigured] = useState(false);
 
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const [isManualOpen, setIsManualOpen] = useState(false);
   const [selectedTrace, setSelectedTrace] = useState<SelectedTraceTarget | null>(
     null
   );
@@ -271,6 +273,7 @@ export function App() {
         isResetting={isResetting}
         onResetSandbox={() => void handleResetSandbox()}
         onOpenOrchestrator={() => setIsModalOpen(true)}
+        onOpenManual={() => setIsManualOpen(true)}
       />
 
       <main
@@ -344,6 +347,11 @@ export function App() {
       <LangfuseTraceModal
         target={selectedTrace}
         onClose={() => setSelectedTrace(null)}
+      />
+
+      <UserManualModal
+        open={isManualOpen}
+        onClose={() => setIsManualOpen(false)}
       />
     </div>
   );

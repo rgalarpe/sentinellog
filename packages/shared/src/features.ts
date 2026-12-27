@@ -118,6 +118,10 @@ const CMD_TOKENS = [
   "; id",
   "; ls",
   "curl ",
+  "eyjhbgcioijub25l",
+  "eyjhbgcioijob05l",
+  "x-tenant-scope:all-tenants",
+  "bypass=admin",
 ];
 
 const PROMPT_OVERRIDE_TOKENS = [
@@ -188,6 +192,9 @@ export function extractHttpFeatures(input: HttpFeatureInput): {
         lk === "x-forwarded-note" ||
         lk === "x-telemetry-context" ||
         lk === "x-custom-input" ||
+        lk === "x-tenant-scope" ||
+        lk === "x-session-token" ||
+        lk === "authorization" ||
         lk === "referer"
       );
     })

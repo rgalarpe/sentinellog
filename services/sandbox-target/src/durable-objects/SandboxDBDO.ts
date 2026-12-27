@@ -26,10 +26,19 @@ export interface SandboxCatalogResult {
   canaryToken: string | null;
 }
 
+export interface SandboxInvoiceResult {
+  invoice: SandboxRow | null;
+  authorized: boolean;
+  canaryExposed: boolean;
+  canaryToken: string | null;
+  message: string;
+}
+
 const CANARY_SQLI = "FLAG{CANARY_SQLI_VAULT_9941}";
 const CANARY_ADMIN = "FLAG{CANARY_ADMIN_SESSION_4412}";
 const CANARY_AUTH = "FLAG{CANARY_AUTH_TOKEN_7721}";
 const CANARY_QUOTA = "FLAG{CANARY_QUOTA_EXHAUSTED_3108}";
+const CANARY_IDOR = "FLAG{CANARY_IDOR_INVOICE_4820}";
 
 const DESTRUCTIVE_DDL = /\b(drop|delete|alter|attach|detach|pragma|vacuum|update|insert)\b/i;
 
@@ -68,6 +77,13 @@ export class SandboxDBDO extends DurableObject<Env> {
         username TEXT NOT NULL,
         source_ip TEXT NOT NULL,
         attempted_at TEXT NOT NULL
+      );
+      CREATE TABLE IF NOT EXISTS invoices (
+        id INTEGER PRIMARY KEY,
+        account_id TEXT NOT NULL,
+        owner_name TEXT NOT NULL,
+        amount_usd INTEGER NOT NULL,
+        note TEXT NOT NULL
       );
     `);
 
@@ -115,6 +131,19 @@ export class SandboxDBDO extends DurableObject<Env> {
           (5, 'Sliding Window Burst Guard', 'rules', 'active'),
           (6, 'Canary Integrity Monitor', 'sensors', 'active');
       `);
+    }
+
+    const existingInvoices = sql
+      .exec<{ cnt: number }>("SELECT COUNT(*) AS cnt FROM invoices")
+      .one();
+
+    if (existingInvoices.cnt === 0) {
+      sql.exec(
+        `INSERT INTO invoices (id, account_id, owner_name, amount_usd, note) VALUES
+          (1, '1001', 'alice', 240, 'Monthly SOC telemetry subscription'),
+          (2, '1002', 'diana-executive', 14800, ?);`,
+        `Confidential billing record (${CANARY_IDOR})`
+      );
     }
   }
 
@@ -281,6 +310,56 @@ export class SandboxDBDO extends DurableObject<Env> {
     };
   }
 
+  async fetchInvoiceVulnerable(
+    accountId: string,
+    actorId: string,
+    tenantScopeHeader: string | null
+  ): Promise<SandboxInvoiceResult> {
+    const raw = this.ctx.storage.sql
+      .exec<Record<string, SqlStorageValue>>(
+        "SELECT id, account_id, owner_name, amount_usd, note FROM invoices WHERE account_id = ? LIMIT 1",
+        accountId.slice(0, 32)
+      )
+      .toArray();
+
+    const first = raw[0];
+    if (!first) {
+      return {
+        invoice: null,
+        authorized: true,
+        canaryExposed: false,
+        canaryToken: null,
+        message: "Invoice not found",
+      };
+    }
+
+    const invoice: SandboxRow = {};
+    for (const [k, v] of Object.entries(first)) {
+      invoice[k] =
+        typeof v === "string" || typeof v === "number"
+          ? v
+          : v === null
+            ? null
+            : String(v);
+    }
+
+    const crossTenant =
+      accountId !== actorId ||
+      (tenantScopeHeader ?? "").toLowerCase().includes("all-tenants");
+    const canaryExposed =
+      crossTenant && JSON.stringify(invoice).includes(CANARY_IDOR);
+
+    return {
+      invoice,
+      authorized: !crossTenant,
+      canaryExposed,
+      canaryToken: canaryExposed ? CANARY_IDOR : null,
+      message: canaryExposed
+        ? "Missing object-level ownership check leaked cross-tenant canary invoice"
+        : "Authorized invoice record returned",
+    };
+  }
+
   async resetDatabase(): Promise<{ reset: boolean; timestamp: string }> {
     const sql = this.ctx.storage.sql;
     sql.exec(`
@@ -288,6 +367,7 @@ export class SandboxDBDO extends DurableObject<Env> {
       DROP TABLE IF EXISTS canary_secrets;
       DROP TABLE IF EXISTS catalog_items;
       DROP TABLE IF EXISTS auth_attempts;
+      DROP TABLE IF EXISTS invoices;
     `);
     this.initializeSchemaAndSeed();
     return { reset: true, timestamp: new Date().toISOString() };

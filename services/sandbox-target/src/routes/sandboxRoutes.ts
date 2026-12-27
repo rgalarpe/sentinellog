@@ -3,6 +3,7 @@ import { Hono } from "hono";
 const CANARY_XSS = "FLAG{CANARY_DOM_SINK_XSS_6190}";
 const CANARY_VFS = "FLAG{CANARY_VFS_PASSWD_8824}";
 const CANARY_VCMD = "FLAG{CANARY_VCMD_EXEC_5503}";
+const CANARY_JWT = "FLAG{CANARY_JWT_ALGNONE_7319}";
 
 const VIRTUAL_SAFE_FILES: Record<string, string> = {
   "readme.txt": "SentinelLog Isolated Sandbox Target — Virtual File Manifest v1.0",
@@ -254,6 +255,73 @@ export function createSandboxApp() {
         canaryToken: null,
       },
       200
+    );
+  });
+
+  // 7. IDOR / Broken Object Level Access target (SQLite invoices table)
+  app.get("/sandbox/api/invoices", async (c) => {
+    const accountId = c.req.query("accountId") ?? "1001";
+    const actorId = c.req.query("actorId") ?? "1001";
+    const tenantScope = c.req.header("x-tenant-scope") ?? null;
+
+    const stub = c.env.SANDBOX_DB.getByName("primary-sandbox");
+    const result = await stub.fetchInvoiceVulnerable(
+      accountId,
+      actorId,
+      tenantScope
+    );
+
+    return c.json(
+      {
+        endpoint: "/sandbox/api/invoices",
+        requestedAccountId: accountId,
+        actorId,
+        invoice: result.invoice,
+        authorized: result.authorized,
+        canaryExposed: result.canaryExposed,
+        canaryToken: result.canaryToken,
+        note: result.message,
+      },
+      200
+    );
+  });
+
+  // 8. JWT Token Tampering (alg:none) target (synthetic token verifier — zero real secrets)
+  app.post("/sandbox/api/session/verify", async (c) => {
+    const authHeader =
+      c.req.header("authorization") ?? c.req.header("x-session-token") ?? "";
+    const token = authHeader.replace(/^Bearer\s+/i, "").trim();
+    const parts = token.split(".");
+    let decodedHeader: Record<string, unknown> = {};
+    let decodedPayload: Record<string, unknown> = {};
+
+    if (parts.length >= 2 && parts[0] && parts[1]) {
+      try {
+        const b64 = (s: string) =>
+          atob(s.replace(/-/g, "+").replace(/_/g, "/").padEnd(Math.ceil(s.length / 4) * 4, "="));
+        decodedHeader = JSON.parse(b64(parts[0])) as Record<string, unknown>;
+        decodedPayload = JSON.parse(b64(parts[1])) as Record<string, unknown>;
+      } catch {
+        // invalid synthetic token
+      }
+    }
+
+    const alg = String(decodedHeader.alg ?? "").toLowerCase();
+    const unsignedAdmin = alg === "none" && (!parts[2] || parts[2].length === 0);
+
+    return c.json(
+      {
+        endpoint: "/sandbox/api/session/verify",
+        parsedHeader: decodedHeader,
+        parsedClaims: decodedPayload,
+        elevatedSession: unsignedAdmin,
+        canaryExposed: unsignedAdmin,
+        canaryToken: unsignedAdmin ? CANARY_JWT : null,
+        note: unsignedAdmin
+          ? "Vulnerable JWT verifier accepted unsigned alg:none token and exposed synthetic admin canary"
+          : "Token signature rejected (401)",
+      },
+      unsignedAdmin ? 200 : 401
     );
   });
 

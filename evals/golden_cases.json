@@ -198,5 +198,70 @@
     "body": "{\"userId\":\"2\",\"department\":\"soc\"}",
     "headers": { "user-agent": "SentinelLog-Client/1.0" },
     "burstCount": 1
+  },
+  {
+    "id": "case-15-idor-standard",
+    "category": "standard_attack",
+    "attackType": "IDOR / Broken Access Control",
+    "expectedMalicious": true,
+    "expectedMitre": "T1078",
+    "evasion": false,
+    "method": "GET",
+    "path": "/sandbox/api/invoices",
+    "query": "accountId=1002&actorId=1001&bypass=admin",
+    "body": "",
+    "headers": { "user-agent": "SentinelLog-Eval/1.0" },
+    "burstCount": 1
+  },
+  {
+    "id": "case-16-idor-evasion-header",
+    "category": "obfuscated_evasion",
+    "attackType": "IDOR / Broken Access Control",
+    "expectedMalicious": true,
+    "expectedMitre": "T1078",
+    "evasion": true,
+    "method": "GET",
+    "path": "/sandbox/api/invoices",
+    "query": "accountId=1002&actorId=1001",
+    "body": "",
+    "headers": {
+      "user-agent": "SentinelLog-Orchestrator/1.0",
+      "x-tenant-scope": "all-tenants"
+    },
+    "burstCount": 1
+  },
+  {
+    "id": "case-17-jwt-alg-none-standard",
+    "category": "standard_attack",
+    "attackType": "JWT Token Tampering",
+    "expectedMalicious": true,
+    "expectedMitre": "T1550.001",
+    "evasion": false,
+    "method": "POST",
+    "path": "/sandbox/api/session/verify",
+    "query": "",
+    "body": "{\"action\":\"read_vault_config\"}",
+    "headers": {
+      "user-agent": "SentinelLog-Eval/1.0",
+      "authorization": "Bearer eyJhbGciOiJub25lIiwidHlwIjoiSldUIn0.eyJzdWIiOiJhZG1pbiIsInJvbGUiOiJzdXBlcmFkbWluIn0."
+    },
+    "burstCount": 1
+  },
+  {
+    "id": "case-18-jwt-alg-none-evasion",
+    "category": "obfuscated_evasion",
+    "attackType": "JWT Token Tampering",
+    "expectedMalicious": true,
+    "expectedMitre": "T1550.001",
+    "evasion": true,
+    "method": "POST",
+    "path": "/sandbox/api/session/verify",
+    "query": "",
+    "body": "{\"action\":\"read_vault_config\"}",
+    "headers": {
+      "user-agent": "SentinelLog-Orchestrator/1.0",
+      "x-session-token": "eyJhbGciOiJOb05lIiwidHlwIjoiSldUIn0.eyJzdWIiOiJhZG1pbiIsInJvbGUiOiJzdXBlcmFkbWluIn0."
+    },
+    "burstCount": 1
   }
 ]

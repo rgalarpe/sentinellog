@@ -196,9 +196,10 @@ export function AttackOrchestratorModal({
       aria-labelledby={titleId}
       aria-describedby={descId}
       {...({ closedby: "any" } as Record<string, string>)}
-      className="sentinel-dialog w-[min(42rem,calc(100vw-2rem))] rounded-md border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface p-0 shadow-xl m-auto"
+      className="sentinel-dialog w-[min(46rem,calc(100vw-2rem))] max-h-[90vh] rounded-md border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface p-0 shadow-xl m-auto"
     >
-      <header className="flex items-start justify-between gap-gutter-md px-gutter-lg py-gutter-md border-b border-light-outline-variant">
+      <div className="flex flex-col max-h-[90vh]">
+      <header className="flex items-start justify-between gap-gutter-md px-gutter-lg py-gutter-md border-b border-light-outline-variant shrink-0">
         <div>
           <div className="flex items-center gap-gutter-sm">
             <span
@@ -238,8 +239,9 @@ export function AttackOrchestratorModal({
       <form
         onSubmit={handleSubmit}
         noValidate
-        className="p-gutter-lg flex flex-col gap-gutter-lg"
+        className="flex flex-col min-h-0 flex-1"
       >
+        <div className="p-gutter-lg overflow-y-auto flex flex-col gap-gutter-lg">
         <fieldset className="border-0 p-0 m-0">
           <div className="flex items-center justify-between mb-gutter-sm">
             <legend className="font-label text-label-lg text-light-on-surface">
@@ -374,7 +376,9 @@ export function AttackOrchestratorModal({
           </div>
         </div>
 
-        <footer className="flex items-center justify-end gap-gutter-sm pt-gutter-sm border-t border-light-outline-variant">
+        </div>
+
+        <footer className="flex items-center justify-end gap-gutter-sm px-gutter-lg py-gutter-md border-t border-light-outline-variant bg-light-surface-container-low shrink-0">
           <button
             type="button"
             onClick={() => void animatedClose()}
@@ -397,6 +401,7 @@ export function AttackOrchestratorModal({
           </button>
         </footer>
       </form>
+      </div>
     </dialog>
   );
 }

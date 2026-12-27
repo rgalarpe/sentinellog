@@ -158,5 +158,53 @@ export function buildDeterministicVirtualPatch(
     };
   }
 
+  if (input.attackType === "IDOR / Broken Access Control") {
+    if (headerBlob.includes("x-tenant-scope")) {
+      return {
+        name: "Block spoofed x-tenant-scope IDOR header",
+        targetField: "header",
+        matchType: "header_key_value",
+        pattern: "x-tenant-scope:all-tenants",
+        attackType: input.attackType,
+        mitreTtp: input.mitreTtp || "T1078",
+        rationale:
+          "Blocks untrusted tenant-scope override headers attempting cross-account invoice reads.",
+      };
+    }
+    return {
+      name: "Block unauthorized cross-account invoice bypass",
+      targetField: "query",
+      matchType: "contains_ci",
+      pattern: "bypass=admin",
+      attackType: input.attackType,
+      mitreTtp: input.mitreTtp || "T1078",
+      rationale: "Rejects unauthorized admin bypass parameters on invoice queries.",
+    };
+  }
+
+  if (input.attackType === "JWT Token Tampering") {
+    if (headerBlob.includes("x-session-token")) {
+      return {
+        name: "Block forged mixed-case alg:NoNe JWT header",
+        targetField: "header",
+        matchType: "header_key_value",
+        pattern: "x-session-token:eyjhbgcioijob05l",
+        attackType: input.attackType,
+        mitreTtp: input.mitreTtp || "T1550.001",
+        rationale:
+          "Rejects unsigned mixed-case alg:NoNe JWTs injected via custom session token headers.",
+      };
+    }
+    return {
+      name: "Block unsigned JWT alg:none header",
+      targetField: "header",
+      matchType: "contains_ci",
+      pattern: "eyjhbgcioijub25l",
+      attackType: input.attackType,
+      mitreTtp: input.mitreTtp || "T1550.001",
+      rationale: "Blocks forged JWT headers declaring alg:none.",
+    };
+  }
+
   return null;
 }

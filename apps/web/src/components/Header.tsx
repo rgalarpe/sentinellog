@@ -1,9 +1,12 @@
+import { SentinelLogoIcon } from "./SentinelLogoIcon.js";
+
 interface HeaderProps {
   langfuseConfigured: boolean;
   isRunningWave: boolean;
   isResetting: boolean;
   onResetSandbox: () => void;
   onOpenOrchestrator: () => void;
+  onOpenManual: () => void;
 }
 
 export function Header({
@@ -12,23 +15,33 @@ export function Header({
   isResetting,
   onResetSandbox,
   onOpenOrchestrator,
+  onOpenManual,
 }: HeaderProps) {
   return (
     <header className="bg-light-surface-container-lowest border-b border-light-outline-variant sticky top-0 z-20">
       <div className="max-w-7xl mx-auto px-gutter-lg py-gutter-md flex flex-wrap items-center justify-between gap-gutter-md">
-        <div className="flex items-center gap-gutter-md">
-          <div className="w-9 h-9 rounded-sm bg-light-primary text-light-on-primary flex items-center justify-center shrink-0">
-            <span
-              className="material-symbols-outlined text-headline-md"
-              aria-hidden="true"
-            >
-              shield_lock
-            </span>
-          </div>
+        <div className="flex items-center gap-gutter-sm">
+          <SentinelLogoIcon className="w-10 h-10 shrink-0" />
           <div>
-            <h1 className="font-headline text-headline-md text-light-on-surface">
-              SentinelLog SOC Console
-            </h1>
+            <div className="flex items-center gap-1.5">
+              <h1 className="font-headline text-headline-md text-light-on-surface">
+                SentinelLog SOC Console
+              </h1>
+              <button
+                type="button"
+                onClick={onOpenManual}
+                aria-label="About SentinelLog and User Manual"
+                title="About SentinelLog & User Manual"
+                className="inline-flex items-center justify-center w-7 h-7 rounded-full text-light-on-surface-variant hover:text-light-primary hover:bg-light-surface-variant/70 transition-colors duration-state-change"
+              >
+                <span
+                  className="material-symbols-outlined text-[20px]"
+                  aria-hidden="true"
+                >
+                  info
+                </span>
+              </button>
+            </div>
             <p className="font-body text-body-sm text-light-on-surface-variant">
               Log Anomaly Detection &amp; Active Defense Simulator
             </p>

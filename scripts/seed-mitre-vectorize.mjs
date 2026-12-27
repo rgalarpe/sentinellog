@@ -83,6 +83,20 @@ const MITRE_CHUNKS = [
     text: "Exposure of synthetic canary tokens FLAG{CANARY_*} confirming an active defense bypass requiring closed-loop AI Virtual Patching and replay verification.",
   },
   {
+    id: "mitre-t1078-idor",
+    mitreId: "T1078",
+    title: "Valid Accounts — Broken Object Level Authorization (IDOR)",
+    owasp: "API1:2023 Broken Object Level Authorization",
+    text: "Cross-tenant IDOR accountId manipulation and spoofed x-tenant-scope all-tenants headers attempting unauthorized invoice reads.",
+  },
+  {
+    id: "mitre-t1550-001-jwt",
+    mitreId: "T1550.001",
+    title: "Use Alternate Authentication Material — JWT alg:none Tampering",
+    owasp: "A07:2021 Identification and Authentication Failures",
+    text: "Forged unsigned JSON Web Tokens specifying alg:none or mixed-case alg:NoNe in Authorization or x-session-token headers to escalate admin privileges.",
+  },
+  {
     id: "soc-benign-baseline",
     mitreId: "SOC-BASE-001",
     title: "Authorized Application Baseline Traffic",

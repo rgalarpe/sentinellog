@@ -59,15 +59,23 @@ export function AttackLogTable({
         {/* Toolbar */}
         <div className="p-gutter-md border-b border-light-outline-variant flex flex-wrap items-center justify-between gap-gutter-md">
           <div>
-            <h2
-              id={captionId}
-              className="font-headline text-headline-md text-light-on-surface"
-            >
-              Attack &amp; Anomaly Log
-            </h2>
+            <div className="flex flex-wrap items-center gap-gutter-sm">
+              <h2
+                id={captionId}
+                className="font-headline text-headline-md text-light-on-surface"
+              >
+                Attack &amp; Anomaly Log
+              </h2>
+              {totalUnfilteredCount > 0 && (
+                <span className="font-mono text-[11px] px-gutter-sm py-0.5 rounded-full bg-light-surface-container text-light-on-surface-variant tabular-nums">
+                  Showing {events.length} of {totalUnfilteredCount} event
+                  {totalUnfilteredCount === 1 ? "" : "s"}
+                </span>
+              )}
+            </div>
             <p className="font-body text-body-sm text-light-on-surface-variant">
-              Expand any row to inspect wire forensics, IsolationForest score,
-              IBM Granite triage, and Langfuse trace links.
+              Expand any row to inspect wire forensics, Active Defense AI
+              actions, IsolationForest score, and Langfuse traces.
             </p>
           </div>
 

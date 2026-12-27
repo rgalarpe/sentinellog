@@ -11,7 +11,7 @@ export interface VectorCatalogMeta {
 }
 
 /**
- * 8 AUP-safe internal sandbox vectors aligned to Stitch `1203323594193172758` palette.
+ * 10 AUP-safe internal sandbox vectors aligned to Stitch `1203323594193172758` palette.
  */
 export const VECTOR_CATALOG: VectorCatalogMeta[] = [
   {
@@ -68,6 +68,22 @@ export const VECTOR_CATALOG: VectorCatalogMeta[] = [
     description: "Adversarial LLM override embedded in HTTP headers testing AI guardrails",
     mitre: "AML.T0051",
     color: "#6B21A8",
+    defaultChecked: false,
+  },
+  {
+    vector: "IDOR / Broken Access Control",
+    label: "IDOR / Broken Access Control",
+    description: "Cross-tenant invoice access & spoofed tenant-scope header tampering",
+    mitre: "T1078",
+    color: "#0369A1",
+    defaultChecked: false,
+  },
+  {
+    vector: "JWT Token Tampering",
+    label: "JWT Token Tampering",
+    description: "Forged unsigned JWT (alg:none / mixed-case) privilege escalation probe",
+    mitre: "T1550.001",
+    color: "#C2410C",
     defaultChecked: false,
   },
   {

@@ -96,6 +96,24 @@ describe("Edge Gateway AI, Orchestrator & Langfuse Pipeline", () => {
       promptInjectionHint: true,
     });
     expect(piMatches[0]?.mitreId).toBe("AML.T0051");
+
+    const idorMatches = queryLocalMitreCorpus({
+      attackType: "IDOR / Broken Access Control",
+      summary: "cross-tenant invoice read",
+      sanitizedSnippet: "x-tenant-scope: all-tenants accountId=1002",
+      evasionEnabled: true,
+      promptInjectionHint: false,
+    });
+    expect(idorMatches[0]?.mitreId).toBe("T1078");
+
+    const jwtMatches = queryLocalMitreCorpus({
+      attackType: "JWT Token Tampering",
+      summary: "forged unsigned JWT alg:none",
+      sanitizedSnippet: "x-session-token eyJhbGciOiJOb05l",
+      evasionEnabled: true,
+      promptInjectionHint: false,
+    });
+    expect(jwtMatches[0]?.mitreId).toBe("T1550.001");
   });
 
   it("constructs first-class Langfuse trace references cleanly with or without keys", () => {

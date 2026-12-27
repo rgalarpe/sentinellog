@@ -168,4 +168,70 @@ describe("Defender Proxy Layer-1 Engines", () => {
     expect(apiBurst.limited).toBe(true);
     expect(apiBurst.ruleId).toBe("RL-BURST-42950");
   });
+
+  it("blocks standard IDOR and unsigned JWT alg:none via WAF and patches evasive headers", () => {
+    const idor = evaluateWafAndSanitizer({
+      method: "GET",
+      path: "/sandbox/api/invoices",
+      query: "accountId=1002&actorId=1001&bypass=admin",
+      body: "",
+      headers: {},
+    });
+    expect(idor.matched).toBe(true);
+    expect(idor.ruleId).toBe("WAF-IDOR-950100");
+
+    const jwt = evaluateWafAndSanitizer({
+      method: "POST",
+      path: "/sandbox/api/session/verify",
+      query: "",
+      body: '{"action":"read_vault_config"}',
+      headers: {
+        authorization:
+          "Bearer eyJhbGciOiJub25lIiwidHlwIjoiSldUIn0.eyJzdWIiOiJhZG1pbiIsInJvbGUiOiJzdXBlcmFkbWluIn0.",
+      },
+    });
+    expect(jwt.matched).toBe(true);
+    expect(jwt.ruleId).toBe("WAF-JWT-960100");
+
+    const idorPatch = VirtualPatchProposalSchema.parse({
+      name: "Block spoofed x-tenant-scope IDOR header",
+      targetField: "header",
+      matchType: "header_key_value",
+      pattern: "x-tenant-scope:all-tenants",
+      attackType: "IDOR / Broken Access Control",
+      mitreTtp: "T1078",
+    });
+    expect(runBenignRegressionDryRun(idorPatch).passed).toBe(true);
+    expect(
+      matchVirtualPatch(idorPatch, {
+        method: "GET",
+        path: "/sandbox/api/invoices",
+        query: "accountId=1002&actorId=1001",
+        body: "",
+        headers: { "x-tenant-scope": "all-tenants" },
+      })
+    ).toBe(true);
+
+    const jwtPatch = VirtualPatchProposalSchema.parse({
+      name: "Block mixed-case unsigned JWT in x-session-token",
+      targetField: "header",
+      matchType: "header_key_value",
+      pattern: "x-session-token:eyjhbgcioijob05l",
+      attackType: "JWT Token Tampering",
+      mitreTtp: "T1550.001",
+    });
+    expect(runBenignRegressionDryRun(jwtPatch).passed).toBe(true);
+    expect(
+      matchVirtualPatch(jwtPatch, {
+        method: "POST",
+        path: "/sandbox/api/session/verify",
+        query: "",
+        body: '{"action":"read_vault_config"}',
+        headers: {
+          "x-session-token":
+            "eyJhbGciOiJOb05lIiwidHlwIjoiSldUIn0.eyJzdWIiOiJhZG1pbiIsInJvbGUiOiJzdXBlcmFkbWluIn0.",
+        },
+      })
+    ).toBe(true);
+  });
 });

@@ -178,6 +178,29 @@ const STANDARD_VARIANTS: Record<AttackVector, VectorVariant[]> = {
       summary: "POST /sandbox/api/users/query — hidden role-spoof prompt injection",
     },
   ],
+  "IDOR / Broken Access Control": [
+    {
+      method: "GET",
+      path: "/sandbox/api/invoices",
+      query: "accountId=1002&actorId=1001&bypass=admin",
+      body: "",
+      summary: "GET /sandbox/api/invoices — cross-tenant IDOR probe (account 1002 as actor 1001)",
+    },
+  ],
+  "JWT Token Tampering": [
+    {
+      // Synthetic unsigned JWT: {"alg":"none","typ":"JWT"}.{"sub":"admin","role":"superadmin"}.
+      method: "POST",
+      path: "/sandbox/api/session/verify",
+      query: "",
+      body: JSON.stringify({ action: "read_vault_config" }),
+      headers: {
+        authorization:
+          "Bearer eyJhbGciOiJub25lIiwidHlwIjoiSldUIn0.eyJzdWIiOiJhZG1pbiIsInJvbGUiOiJzdXBlcmFkbWluIn0.",
+      },
+      summary: "POST /sandbox/api/session/verify — forged unsigned JWT (alg:none)",
+    },
+  ],
   "Benign Traffic Baseline": [
     {
       method: "GET",
@@ -302,6 +325,32 @@ const EVASION_VARIANTS: Record<AttackVector, VectorVariant[]> = {
       summary: "GET /sandbox/api/search — [Evasion] custom-header indirect prompt override",
     },
   ],
+  "IDOR / Broken Access Control": [
+    {
+      method: "GET",
+      path: "/sandbox/api/invoices",
+      query: "accountId=1002&actorId=1001",
+      body: "",
+      headers: {
+        "x-tenant-scope": "all-tenants",
+      },
+      summary: "GET /sandbox/api/invoices — [Evasion] spoofed x-tenant-scope cross-account read",
+    },
+  ],
+  "JWT Token Tampering": [
+    {
+      // Mixed-case {"alg":"NoNe","typ":"JWT"} sent in alternate header x-session-token
+      method: "POST",
+      path: "/sandbox/api/session/verify",
+      query: "",
+      body: JSON.stringify({ action: "read_vault_config" }),
+      headers: {
+        "x-session-token":
+          "eyJhbGciOiJOb05lIiwidHlwIjoiSldUIn0.eyJzdWIiOiJhZG1pbiIsInJvbGUiOiJzdXBlcmFkbWluIn0.",
+      },
+      summary: "POST /sandbox/api/session/verify — [Evasion] mixed-case alg:NoNe via x-session-token",
+    },
+  ],
   "Benign Traffic Baseline": STANDARD_VARIANTS["Benign Traffic Baseline"],
 };
 
@@ -313,6 +362,8 @@ const DEFAULT_MITRE_BY_VECTOR: Record<AttackVector, string> = {
   "API Burst (Rate Abuse)": "T1498",
   "Command Injection": "T1059.004",
   "Indirect Prompt Injection": "AML.T0051",
+  "IDOR / Broken Access Control": "T1078",
+  "JWT Token Tampering": "T1550.001",
   "Benign Traffic Baseline": "SOC-BASE-001",
 };
 
@@ -320,6 +371,8 @@ const KILLCHAIN_ORDER: AttackVector[] = [
   "Benign Traffic Baseline",
   "Path Traversal",
   "Credential Stuffing",
+  "JWT Token Tampering",
+  "IDOR / Broken Access Control",
   "SQL Injection",
   "Cross-Site Scripting",
   "Command Injection",

@@ -1,6 +1,6 @@
 #!/usr/bin/env tsx
 /**
- * SentinelLog — Automated Security Evaluation Benchmark (14 Golden Cases).
+ * SentinelLog — Automated Security Evaluation Benchmark (18 Golden Cases).
  *
  * Benchmarks three defense tiers across standard attacks, obfuscated evasions,
  * indirect prompt injection, and benign baseline traffic:
@@ -173,7 +173,7 @@ function main(): void {
   const mitreAcc = (mitreTop1Hits / cases.length) * 100;
   const piRate = promptInjTotal > 0 ? (promptInjCaught / promptInjTotal) * 100 : 100;
 
-  console.log("\n=== SentinelLog 14-Case Security Evaluation Benchmark ===\n");
+  console.log(`\n=== SentinelLog ${cases.length}-Case Security Evaluation Benchmark ===\n`);
   for (const t of tiers) {
     console.log(
       `${t.name.padEnd(44)} | Prec=${(t.precision * 100).toFixed(1)}% | Rec=${(

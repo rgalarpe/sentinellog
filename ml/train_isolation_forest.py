@@ -221,7 +221,7 @@ def serialize_tree_compact(estimator: Any) -> list[CompactNode]:
         else:
             nodes.append([
                 int(feat[idx]),
-                round(float(thresh[idx]), 4),
+                round(float(thresh[idx]), 5),
                 int(left[idx]),
                 int(right[idx]),
             ])
