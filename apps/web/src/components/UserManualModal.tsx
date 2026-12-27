@@ -110,7 +110,7 @@ const ATTACK_PALETTE_GUIDE: AttackGuideEntry[] = [
     inSandbox:
       "Embeds override directives inside User-Agent, telemetry headers, or request notes to test whether SentinelLog's AI analyst can be tricked into suppressing an alert.",
     howDefended:
-      "Detected by SentinelLog's Prompt-Injection Guard, which blocks known override patterns at Layer 1 and strips/quarantines hostile directives before AI analysis so the analyst stays resilient.",
+      "Detected by SentinelLog's Prompt-Injection Guard, which blocks known override phrases at Layer 1 and strips/delimits untrusted telemetry fields before AI analysis to reduce the risk of alert suppression.",
   },
   {
     vector: "IDOR / Broken Access Control",
@@ -121,7 +121,7 @@ const ATTACK_PALETTE_GUIDE: AttackGuideEntry[] = [
     inSandbox:
       "Attempts to fetch executive account #1002's synthetic invoice while acting as account #1001, using either an explicit bypass=admin query or a spoofed x-tenant-scope header.",
     howDefended:
-      "Explicit admin-bypass queries are blocked by WAF rules. Subtle header-based tenant spoofing looks statistically normal and showcases how AI SOC triage and targeted Virtual Patching close authorization gaps.",
+      "Explicit admin-bypass queries are blocked by WAF rules. Subtle header-based tenant spoofing looks statistically normal and shows how AI triage and a temporary edge Virtual Patch can mitigate a specific exploit pattern while the underlying authorization bug is fixed in application code.",
   },
   {
     vector: "JWT Token Tampering",
@@ -141,7 +141,7 @@ const ATTACK_PALETTE_GUIDE: AttackGuideEntry[] = [
     whatItIs:
       "Represents legitimate, authorized everyday API requests (catalog lookups, normal user profiles, permitted readme downloads).",
     inSandbox:
-      "Mixed into campaigns or run standalone to prove defenses are precise — blocking real threats without interrupting healthy traffic.",
+      "Mixed into campaigns or run standalone to check whether active rules, ML thresholds, and deployed patches disrupt legitimate requests.",
     howDefended:
       "Passes cleanly through every active engine with HTTP 200 (status: Benign), zero AI token spend, and tracks False Positive Rate directly on Card 2.",
   },
@@ -322,8 +322,8 @@ export function UserManualModal({ open, onClose }: UserManualModalProps) {
                 id={descId}
                 className="font-body text-body-sm text-light-on-surface-variant"
               >
-                Complete operator guide to threat vectors, defense engines, and
-                forensic workflows
+                Operator guide to simulated threat vectors, defense toggles, and
+                HTTP forensic workflows
               </p>
             </div>
           </div>
@@ -398,42 +398,43 @@ export function UserManualModal({ open, onClose }: UserManualModalProps) {
                       SentinelLog SOC Console
                     </h2>
                     <p className="font-body text-body-md text-light-on-surface-variant mt-1.5 leading-relaxed">
-                      SentinelLog is an interactive{" "}
+                      SentinelLog is a{" "}
                       <strong className="font-medium text-light-on-surface">
-                        AI Security Operations Center (SOC) Threat Detection
-                        &amp; Active Defense Simulator
+                        proof-of-concept (PoC) AI SOC Threat Detection &amp;
+                        Active Defense Simulator
                       </strong>
-                      . It lets security practitioners, engineers, and visitors
-                      launch realistic web, API, access-control, and AI-targeted
-                      attack campaigns inside a completely isolated sandbox —
-                      observing in real time how layered defenses detect,
-                      contain, explain, and automatically patch live threats
-                      with zero external impact.
+                      . Inside a self-contained sandbox, it lets you run
+                      controlled web, API, access-control, and prompt-injection
+                      scenarios to observe how layered rules, lightweight edge
+                      anomaly scoring, and human-in-the-loop AI virtual patching
+                      behave together — without sending any external traffic.
                     </p>
                   </div>
                 </div>
 
                 {/* Creator Credit Card */}
-                <div className="rounded border border-light-outline-variant bg-light-surface-container-lowest px-gutter-md py-gutter-sm flex flex-col gap-1 shrink-0">
+                <div className="w-[172px] rounded border border-light-outline-variant bg-light-surface-container-lowest px-gutter-md py-gutter-sm flex flex-col items-center text-center gap-1 shrink-0">
                   <span className="font-label text-[11px] uppercase text-light-on-surface-variant">
                     Created by
                   </span>
-                  <span className="font-headline text-title-md text-light-on-surface">
+                  <img
+                    src="/creator-avatar.jpg"
+                    alt="Rommel Galarpe"
+                    width={68}
+                    height={68}
+                    decoding="async"
+                    className="w-[68px] h-[68px] rounded-full object-cover object-top border-2 border-light-primary/40 my-1 shrink-0"
+                  />
+                  <span className="font-headline text-title-md text-light-on-surface leading-tight">
                     Rommel Galarpe
                   </span>
                   <a
                     href="https://rommel.is-a.dev"
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1 font-mono text-mono-sm text-light-primary hover:underline mt-0.5"
+                    className="font-mono text-mono-sm text-light-primary hover:underline mt-0.5"
                   >
-                    <span>rommel.is-a.dev</span>
-                    <span
-                      className="material-symbols-outlined text-[14px]"
-                      aria-hidden="true"
-                    >
-                      open_in_new
-                    </span>
+                    rommel.is-a.dev
                   </a>
                 </div>
               </div>
@@ -484,8 +485,9 @@ export function UserManualModal({ open, onClose }: UserManualModalProps) {
                     <span>AI Triage &amp; Patching</span>
                   </div>
                   <p className="font-body text-body-sm text-light-on-surface-variant">
-                    Correlates escalated incidents against threat intelligence
-                    and generates regression-verified live virtual patches.
+                    Maps escalated events to a curated MITRE &amp; OWASP
+                    reference set and proposes regression-checked virtual
+                    patches for operator approval.
                   </p>
                 </div>
 
@@ -504,6 +506,18 @@ export function UserManualModal({ open, onClose }: UserManualModalProps) {
                     scores viewable directly inside the console.
                   </p>
                 </div>
+              </div>
+
+              {/* Honest Scope & Boundaries Note */}
+              <div className="rounded-sm border border-light-outline-variant bg-light-surface-container-lowest px-gutter-md py-gutter-sm font-body text-body-sm text-light-on-surface-variant">
+                <strong className="font-medium text-light-on-surface">
+                  Scope &amp; Boundaries:
+                </strong>{" "}
+                Built as a focused educational &amp; portfolio PoC — not a
+                production WAF or enterprise SIEM. All targets, canary secrets,
+                and ML training baselines are synthetic; virtual patches are
+                operator-approved edge mitigations rather than automated
+                source-code fixes.
               </div>
             </div>
           </section>
@@ -529,7 +543,7 @@ export function UserManualModal({ open, onClose }: UserManualModalProps) {
                 <code className="font-mono text-mono-sm px-1 py-0.5 rounded-sm bg-light-error-container text-light-on-error-container">
                   CANARY_EXPOSED
                 </code>{" "}
-                — proving real exploit impact safely.
+                — signaling a simulated compromise of synthetic data safely.
               </p>
             </div>
 
@@ -741,11 +755,11 @@ export function UserManualModal({ open, onClose }: UserManualModalProps) {
                   </span>
                 </div>
                 <p className="font-body text-body-sm text-light-on-surface-variant leading-relaxed">
-                  Tracks request velocity per source IP across sliding time
-                  windows. Automatically throttles high-frequency{" "}
-                  <strong>Credential Stuffing</strong> login bursts and{" "}
-                  <strong>API Burst</strong> catalog spikes before they impact
-                  backend endpoints.
+                  Tracks request velocity per synthetic source IP and route
+                  across sliding time windows. Automatically throttles
+                  high-frequency <strong>Credential Stuffing</strong> login
+                  bursts and <strong>API Burst</strong> catalog spikes before
+                  they reach sandbox endpoints.
                 </p>
               </div>
 
@@ -764,8 +778,11 @@ export function UserManualModal({ open, onClose }: UserManualModalProps) {
                   <code className="font-mono text-mono-sm">1.00</code> across
                   payload length, Shannon entropy, special-character density,
                   encoding depth, hostile token signals, and burst velocity.
-                  Catches obfuscated zero-day evasions that slip past static WAF
-                  rules while keeping benign false positives near zero.
+                  Flags encoded or malformed evasion variants that slip past
+                  single-pass WAF rules while staying calibrated against a
+                  synthetic benign baseline. Like real-world statistical models,
+                  it is not a silver bullet — subtle logic flaws (like spoofed
+                  IDOR headers) still need deeper triage.
                 </p>
               </div>
 
@@ -780,12 +797,12 @@ export function UserManualModal({ open, onClose }: UserManualModalProps) {
                 </div>
                 <p className="font-body text-body-sm text-light-on-surface-variant leading-relaxed">
                   Activated selectively on bypassed attacks, ML-escalated
-                  anomalies, and prompt-injection attempts (preserving high{" "}
-                  <strong>L1 Token Savings</strong>). Maps attacks to MITRE
-                  ATT&amp;CK / OWASP standards, records observability traces,
-                  and synthesizes safe, regression-tested{" "}
-                  <strong>AI Virtual Patches</strong> you can deploy in one
-                  click.
+                  anomalies, and prompt-injection attempts (preserving{" "}
+                  <strong>L1 Token Savings</strong>). Maps incidents to MITRE
+                  ATT&amp;CK / OWASP references, logs observability traces, and
+                  proposes structured, non-regex{" "}
+                  <strong>AI Virtual Patches</strong> that pass a 5-request
+                  benign baseline check before operator approval.
                 </p>
               </div>
             </div>
@@ -804,9 +821,9 @@ export function UserManualModal({ open, onClose }: UserManualModalProps) {
                 How to Navigate the UI — Console, Orchestrator &amp; Logs
               </h2>
               <p className="font-body text-body-sm text-light-on-surface-variant mt-1">
-                Every control on the dashboard is designed to move smoothly from
-                high-level SOC visibility down to packet-level forensics and
-                automated remediation.
+                Every control on the dashboard moves cleanly from high-level SOC
+                metrics down to HTTP request forensics and operator-approved
+                virtual patching.
               </p>
             </div>
 
@@ -1087,7 +1104,7 @@ export function UserManualModal({ open, onClose }: UserManualModalProps) {
                   LAB 02 · RULES VS. EDGE ML
                 </span>
                 <h3 className="font-headline text-title-md text-light-on-surface">
-                  See Why ML Beats Static WAF Alone
+                  Compare Static WAF Alone vs. WAF + Edge ML
                 </h3>
                 <p className="font-body text-body-sm text-light-on-surface-variant leading-relaxed">
                   Toggle <strong>ML Anomaly Scorer OFF</strong> while keeping

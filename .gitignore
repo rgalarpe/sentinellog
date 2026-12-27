@@ -12,13 +12,15 @@ coverage/
 
 # Secrets & Environment (NEVER commit credentials or secondary account tokens)
 .env
-.env.local
-.env.*.local
+.env.*
+!.env.example
 .dev.vars
 .dev.vars.*
 apps/edge-gateway/.dev.vars
 services/defender-proxy/.dev.vars
 services/sandbox-target/.dev.vars
+*.pem
+*.key
 
 # Python Virtual Environment & Cache
 ml/.venv/

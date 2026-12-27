@@ -134,7 +134,7 @@ describe("Edge Gateway AI, Orchestrator & Langfuse Pipeline", () => {
     expect(isLangfuseConfigured(liveEnv)).toBe(true);
     expect(
       isLangfuseConfigured({
-        LANGFUSE_PUBLIC_KEY: "cmy605v52006nad0k9o0lkb8c",
+        LANGFUSE_PUBLIC_KEY: "cuid_test_project_1234567890",
         LANGFUSE_SECRET_KEY: "sk-lf-live678901234567890",
       })
     ).toBe(true);

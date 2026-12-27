@@ -159,7 +159,7 @@ function buildActiveDefenseSummary(event: AttackEvent): DefenseActionSummary {
     ];
     if (ai?.promptInjectionDetected) {
       steps.push(
-        "Prompt-Injection Guard isolated untrusted telemetry fields with strict delimiter sanitization before LLM inspection so the AI analyst could not be hijacked."
+        "Prompt-Injection Guard isolated untrusted telemetry fields with strict delimiter sanitization before LLM inspection to reduce prompt-hijacking risk."
       );
     }
     return {
