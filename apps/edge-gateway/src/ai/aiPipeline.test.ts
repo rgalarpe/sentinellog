@@ -9,6 +9,7 @@ import {
 import { computeDashboardMetrics } from "../db/attackLogStore.js";
 import {
   buildLangfuseTraceUrl,
+  fetchLangfuseTracePreview,
   isLangfuseConfigured,
   recordLangfuseTrace,
 } from "../observability/langfuse.js";
@@ -17,6 +18,7 @@ import {
   materializeStepPayload,
 } from "../orchestrator/payloadCatalog.js";
 import { queryLocalMitreCorpus } from "./mitreRag.js";
+import { CloudflareGraniteProvider } from "./cloudflareGraniteProvider.js";
 import { buildDeterministicVirtualPatch } from "./patchValidator.js";
 
 describe("Edge Gateway AI, Orchestrator & Langfuse Pipeline", () => {
@@ -106,12 +108,18 @@ describe("Edge Gateway AI, Orchestrator & Langfuse Pipeline", () => {
     ).toBe(false);
 
     const liveEnv = {
-      LANGFUSE_PUBLIC_KEY: "pk-lf-live12345",
-      LANGFUSE_SECRET_KEY: "sk-lf-live67890",
+      LANGFUSE_PUBLIC_KEY: "pk-lf-live1234567890",
+      LANGFUSE_SECRET_KEY: "sk-lf-live678901234567890",
       LANGFUSE_BASE_URL: "https://cloud.langfuse.com/",
       LANGFUSE_PROJECT_ID: "proj_abc123",
     };
     expect(isLangfuseConfigured(liveEnv)).toBe(true);
+    expect(
+      isLangfuseConfigured({
+        LANGFUSE_PUBLIC_KEY: "cmy605v52006nad0k9o0lkb8c",
+        LANGFUSE_SECRET_KEY: "sk-lf-live678901234567890",
+      })
+    ).toBe(true);
     expect(buildLangfuseTraceUrl(liveEnv, "trace-999", true)).toBe(
       "https://cloud.langfuse.com/project/proj_abc123/traces/trace-999"
     );
@@ -136,7 +144,7 @@ describe("Edge Gateway AI, Orchestrator & Langfuse Pipeline", () => {
     });
     expect(unconfiguredRef.configured).toBe(false);
     expect(unconfiguredRef.traceUrl).toBeNull();
-    expect(unconfiguredRef.traceId.length).toBeGreaterThan(10);
+    expect(unconfiguredRef.traceId).toMatch(/^[a-f0-9]{32}$/);
   });
 
   it("computes dashboard KPIs including L1 token savings and false positives", () => {
@@ -213,5 +221,127 @@ describe("Edge Gateway AI, Orchestrator & Langfuse Pipeline", () => {
     expect(metrics.falsePositiveCount).toBe(0);
     expect(metrics.defenseSuccessRate).toBe(100);
     expect(metrics.l1TokenSavingsPct).toBe(100);
+  });
+
+  it("parses real Granite 4.0 OpenAI-style choices output and hydrates virtual patch metadata", async () => {
+    const fakeAi = {
+      run: async () => ({
+        choices: [
+          {
+            message: {
+              content: JSON.stringify({
+                threatSummary:
+                  "SQL Injection tautology targeting /sandbox/api/users/query bypassed static WAF rules.",
+                mitreTtp: "T1190 - Exploit Public-Facing Application",
+                mitreName: "SQL Injection",
+                owaspCategory: "A03:2021 Injection",
+                severity: "Critical",
+                confidence: 0.92,
+                promptInjectionDetected: true,
+                recommendedAction: "Deploy validated virtual patch and replay payload.",
+                suggestedPatch: {
+                  name: "SQL Injection Tautology Guard",
+                  targetField: "body",
+                  matchType: "contains_ci",
+                  pattern: "or 'a'='a",
+                },
+              }),
+            },
+          },
+        ],
+        usage: { prompt_tokens: 214, completion_tokens: 188 },
+      }),
+    } as unknown as Ai;
+
+    const provider = new CloudflareGraniteProvider({
+      AI: fakeAi,
+      ENVIRONMENT: "production",
+    });
+
+    const result = await provider.analyze({
+      eventId: "evt-granite-test",
+      campaignId: "cmp-test",
+      attackType: "SQL Injection",
+      method: "POST",
+      path: "/sandbox/api/users/query",
+      query: "",
+      body: '{"userId":"1\' OR \'a\'=\'a"}',
+      headers: { "user-agent": "Mozilla/5.0" },
+      sourceIp: "198.51.100.44",
+      stage1Layer: "bypassed",
+      blockedAtStage1: false,
+      canaryExposed: true,
+      canaryToken: "FLAG{CANARY_ADMIN_SESSION_4412}",
+      evasionEnabled: true,
+      mlAnomalyScore: 0.58,
+      shannonEntropy: 5.17,
+      promptInjectionHint: false,
+      ragMatches: [
+        {
+          id: "mitre-t1190-sqli",
+          mitreId: "T1190",
+          title: "Exploit Public-Facing Application — SQL Injection",
+          owasp: "A03:2021 Injection",
+          score: 0.78,
+        },
+      ],
+      ragSource: "vectorize",
+    });
+
+    expect(result.provider).toBe("cf-ibm-granite-4.0");
+    expect(result.severity).toBe("CRITICAL");
+    expect(result.confidence).toBe(92);
+    expect(result.promptInjectionDetected).toBe(false);
+    expect(result.suggestedPatch).not.toBeNull();
+    expect(result.suggestedPatch?.attackType).toBe("SQL Injection");
+    expect(result.suggestedPatch?.pattern).toBe("or 'a'='a");
+    expect(result.langfuse?.promptTokens).toBe(214);
+    expect(result.langfuse?.completionTokens).toBe(188);
+  });
+
+  it("returns structured trace preview snapshot when Langfuse keys are omitted locally", async () => {
+    const preview = await fetchLangfuseTracePreview(
+      {},
+      "bb49d367e5b8524bf6d1aaa528d8f86e",
+      {
+        id: "evt-demo",
+        campaignId: "cmp-demo",
+        attackType: "SQL Injection",
+        mitreTtp: "T1190",
+        createdAt: "2026-12-27 16:22:20",
+        sourceIp: "198.51.100.44",
+        httpMethod: "POST",
+        targetPath: "/sandbox/api/users/query",
+        summary: "sqli",
+        rawRequest: {
+          method: "POST",
+          path: "/sandbox/api/users/query",
+          query: "",
+          headers: {},
+          body: '{"userId":"1\' OR \'a\'=\'a"}',
+          sourceIp: "198.51.100.44",
+          burstCount: 1,
+          enginesEvaluated: ["WAF"],
+        },
+        sandboxStatus: 200,
+        canaryExposed: true,
+        evasionEnabled: true,
+        stage1Layer: "bypassed",
+        mlAnomalyScore: 0.58,
+        shannonEntropy: 5.17,
+        latencyMs: 1200,
+        aiProvider: "cf-ibm-granite-4.0",
+        aiAnalysis: null,
+        actionTaken: "Bypassed",
+        status: "Fail",
+      }
+    );
+
+    expect(preview.source).toBe("local_event_fallback");
+    expect(preview.observations.length).toBe(3);
+    expect(preview.observations[0]?.type).toBe("AGENT");
+    expect(preview.observations[1]?.type).toBe("RETRIEVER");
+    expect(preview.observations[2]?.type).toBe("GENERATION");
+    expect(preview.scores[0]?.name).toBe("ml_anomaly_score");
   });
 });

@@ -27,6 +27,7 @@ import {
   pruneOldAttackEvents,
 } from "../db/attackLogStore.js";
 import {
+  fetchLangfuseTracePreview,
   isLangfuseConfigured,
   type WaitUntilContext,
 } from "../observability/langfuse.js";
@@ -76,7 +77,7 @@ async function computeCacheKey(parts: string[]): Promise<string> {
     .slice(0, 12)
     .map((b) => b.toString(16).padStart(2, "0"))
     .join("");
-  return `ai_cache:v1:${hex}`;
+  return `ai_cache:v2:${hex}`;
 }
 
 export function createApiRoutes() {
@@ -141,6 +142,24 @@ export function createApiRoutes() {
     const metrics = computeDashboardMetrics(allForMetrics);
 
     return c.json({ events, metrics });
+  });
+
+  api.get("/traces/:traceId", async (c) => {
+    const traceId = (c.req.param("traceId") ?? "").trim();
+    if (!/^[a-f0-9-]{16,64}$/i.test(traceId)) {
+      return c.json({ error: "Invalid traceId format" }, 400);
+    }
+    const eventId = c.req.query("eventId");
+    const fallbackEvent = eventId
+      ? await getAttackEventById(c.env.DB, eventId)
+      : null;
+
+    const preview = await fetchLangfuseTracePreview(
+      c.env,
+      traceId,
+      fallbackEvent
+    );
+    return c.json(preview);
   });
 
   api.get("/posture", async (c) => {

@@ -24,6 +24,7 @@ interface AttackLogTableProps {
   onClearAllFilters: () => void;
   onToggleExpand: (eventId: string) => void;
   onDeployPatchAndReplay: (eventId: string) => void;
+  onInspectTrace: (traceId: string, eventId: string) => void;
   onRunQuickDemo: () => void;
 }
 
@@ -43,6 +44,7 @@ export function AttackLogTable({
   onClearAllFilters,
   onToggleExpand,
   onDeployPatchAndReplay,
+  onInspectTrace,
   onRunQuickDemo,
 }: AttackLogTableProps) {
   const captionId = useId();
@@ -298,6 +300,7 @@ export function AttackLogTable({
                               isPatching={patchingEventId === row.id}
                               patchFeedback={patchFeedbackByEvent[row.id] ?? null}
                               onDeployPatchAndReplay={onDeployPatchAndReplay}
+                              onInspectTrace={onInspectTrace}
                             />
                           </td>
                         </tr>

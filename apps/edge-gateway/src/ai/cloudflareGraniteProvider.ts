@@ -16,16 +16,55 @@ import {
   type SocTriageInput,
 } from "./provider.js";
 
-const LlmRawResponseSchema = z.object({
-  threatSummary: z.string().min(8).max(400),
-  mitreTtp: z.string().min(3).max(24),
-  mitreName: z.string().min(3).max(120),
-  owaspCategory: z.string().min(2).max(120),
-  severity: z.enum(["CRITICAL", "HIGH", "MEDIUM", "LOW", "INFO"]),
-  confidence: z.number().min(0).max(100),
-  promptInjectionDetected: z.boolean(),
+const SeverityValueSchema = z
+  .string()
+  .transform((s) => s.trim().toUpperCase())
+  .pipe(z.enum(["CRITICAL", "HIGH", "MEDIUM", "LOW", "INFO"]));
+
+const ConfidenceValueSchema = z
+  .union([z.number(), z.string().transform((v) => Number(v))])
+  .transform((n) => {
+    if (!Number.isFinite(n)) return 88;
+    const scaled = n > 0 && n <= 1 ? n * 100 : n;
+    return Math.min(100, Math.max(0, Math.round(scaled)));
+  });
+
+function normalizeMitreCode(raw: string): string {
+  const trimmed = raw.trim();
+  const match = trimmed.match(/^(AML\.T\d+(?:\.\d+)?|T\d+(?:\.\d+)?|SOC-BASE-\d+)/i);
+  if (match) return match[1]!.toUpperCase();
+  return trimmed.slice(0, 24);
+}
+
+export const LlmRawResponseSchema = z.object({
+  threatSummary: z
+    .string()
+    .min(5)
+    .transform((s) => s.trim().slice(0, 420)),
+  mitreTtp: z
+    .string()
+    .min(2)
+    .transform((s) => normalizeMitreCode(s))
+    .optional(),
+  mitreName: z
+    .string()
+    .min(2)
+    .transform((s) => s.trim().slice(0, 160))
+    .optional(),
+  owaspCategory: z
+    .string()
+    .min(2)
+    .transform((s) => s.trim().slice(0, 160))
+    .optional(),
+  severity: SeverityValueSchema.optional(),
+  confidence: ConfidenceValueSchema.optional(),
+  promptInjectionDetected: z.boolean().optional(),
   promptInjectionEvidence: z.string().nullable().optional(),
-  recommendedAction: z.string().min(4).max(240),
+  recommendedAction: z
+    .string()
+    .min(4)
+    .transform((s) => s.trim().slice(0, 280))
+    .optional(),
   suggestedPatch: z.unknown().nullable().optional(),
 });
 
@@ -37,10 +76,13 @@ interface GraniteEnv extends LangfuseEnvConfig {
 
 function extractTextFromWorkersAi(result: unknown): {
   text: string | null;
+  parsedObject: unknown | null;
   promptTokens?: number;
   completionTokens?: number;
 } {
-  if (!result || typeof result !== "object") return { text: null };
+  if (!result || typeof result !== "object") {
+    return { text: null, parsedObject: null };
+  }
   const obj = result as Record<string, unknown>;
 
   const usage = obj.usage as Record<string, unknown> | undefined;
@@ -52,7 +94,21 @@ function extractTextFromWorkersAi(result: unknown): {
       : undefined;
 
   if (typeof obj.response === "string") {
-    return { text: obj.response, promptTokens, completionTokens };
+    return {
+      text: obj.response,
+      parsedObject: null,
+      promptTokens,
+      completionTokens,
+    };
+  }
+
+  if (obj.response && typeof obj.response === "object") {
+    return {
+      text: null,
+      parsedObject: obj.response,
+      promptTokens,
+      completionTokens,
+    };
   }
 
   // OpenAI-compatible choices array returned by Granite 4.0 on Workers AI
@@ -60,11 +116,16 @@ function extractTextFromWorkersAi(result: unknown): {
     const first = obj.choices[0] as Record<string, unknown>;
     const msg = first?.message as Record<string, unknown> | undefined;
     if (typeof msg?.content === "string") {
-      return { text: msg.content, promptTokens, completionTokens };
+      return {
+        text: msg.content,
+        parsedObject: null,
+        promptTokens,
+        completionTokens,
+      };
     }
   }
 
-  return { text: null, promptTokens, completionTokens };
+  return { text: null, parsedObject: null, promptTokens, completionTokens };
 }
 
 function extractJsonObject(raw: string): unknown | null {
@@ -116,20 +177,33 @@ export class CloudflareGraniteProvider implements SocAnalystProvider {
           this.modelName as keyof AiModels,
           {
             messages,
-            max_tokens: 420,
+            max_tokens: 450,
             temperature: 0.1,
+            response_format: { type: "json_object" },
           } as never
         );
         const extracted = extractTextFromWorkersAi(aiResult);
         promptTokens = extracted.promptTokens;
         completionTokens = extracted.completionTokens;
 
-        if (extracted.text) {
-          const jsonObj = extractJsonObject(extracted.text);
-          const validated = LlmRawResponseSchema.safeParse(jsonObj);
+        const candidateObj =
+          extracted.parsedObject ??
+          (extracted.text ? extractJsonObject(extracted.text) : null);
+
+        if (candidateObj) {
+          const validated = LlmRawResponseSchema.safeParse(candidateObj);
           if (validated.success) {
             parsedLlm = validated.data;
             usedProvider = "cf-ibm-granite-4.0";
+          } else {
+            console.error(
+              JSON.stringify({
+                service: "sentinellog-edge-gateway",
+                component: "granite-provider",
+                message: "Granite JSON failed schema validation",
+                issues: validated.error.issues.slice(0, 3),
+              })
+            );
           }
         }
       } catch (err) {
@@ -145,9 +219,23 @@ export class CloudflareGraniteProvider implements SocAnalystProvider {
       }
     }
 
-    const llmPatch = parsedLlm
-      ? validateSuggestedPatch(parsedLlm.suggestedPatch)
+    // Hydrate attackType/mitreTtp into Granite's suggestedPatch if Granite omitted or expanded them
+    const rawPatchObj =
+      parsedLlm?.suggestedPatch && typeof parsedLlm.suggestedPatch === "object"
+        ? (parsedLlm.suggestedPatch as Record<string, unknown>)
+        : null;
+    const hydratedRawPatch = rawPatchObj
+      ? {
+          attackType: input.attackType,
+          ...rawPatchObj,
+          mitreTtp:
+            typeof rawPatchObj.mitreTtp === "string"
+              ? normalizeMitreCode(rawPatchObj.mitreTtp)
+              : parsedLlm?.mitreTtp ?? defaultMitreId,
+        }
       : null;
+
+    const llmPatch = validateSuggestedPatch(hydratedRawPatch);
 
     const needsPatch =
       input.attackType !== "Benign Traffic Baseline" &&
@@ -166,9 +254,10 @@ export class CloudflareGraniteProvider implements SocAnalystProvider {
           })
         : null);
 
+    // Anchor promptInjectionDetected to real prompt-injection signals so standard web
+    // exploits (SQLi/XSS/LFI) are never mislabeled as LLM prompt injection.
     const promptInjectionDetected =
       input.promptInjectionHint ||
-      Boolean(parsedLlm?.promptInjectionDetected) ||
       input.attackType === "Indirect Prompt Injection";
 
     const severity: AiTriageAnalysis["severity"] =
@@ -236,11 +325,10 @@ export class CloudflareGraniteProvider implements SocAnalystProvider {
       severity,
       confidence: parsedLlm?.confidence ?? (input.canaryExposed ? 96 : 91),
       promptInjectionDetected,
-      promptInjectionEvidence:
-        parsedLlm?.promptInjectionEvidence ??
-        (promptInjectionDetected
-          ? "Untrusted input attempted to override SOC classification verdict."
-          : null),
+      promptInjectionEvidence: promptInjectionDetected
+        ? parsedLlm?.promptInjectionEvidence ??
+          "Untrusted input attempted to override SOC classification verdict."
+        : null,
       recommendedAction,
       suggestedPatch,
       ragMatches: input.ragMatches,

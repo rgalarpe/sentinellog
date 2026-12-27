@@ -12,6 +12,10 @@ import { AttackLogTable, type StatusFilter } from "./components/AttackLogTable.j
 import { AttackOrchestratorModal } from "./components/AttackOrchestratorModal.js";
 import { DashboardCards } from "./components/DashboardCards.js";
 import { Header } from "./components/Header.js";
+import {
+  LangfuseTraceModal,
+  type SelectedTraceTarget,
+} from "./components/LangfuseTraceModal.js";
 import { WaveBanner } from "./components/WaveBanner.js";
 import { useCampaignRunner } from "./hooks/useCampaignRunner.js";
 import {
@@ -54,6 +58,9 @@ export function App() {
   const [langfuseConfigured, setLangfuseConfigured] = useState(false);
 
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const [selectedTrace, setSelectedTrace] = useState<SelectedTraceTarget | null>(
+    null
+  );
   const [statusFilter, setStatusFilter] = useState<StatusFilter>("all");
   const [vectorFilter, setVectorFilter] = useState<AttackVector | "">("");
   const [searchQuery, setSearchQuery] = useState("");
@@ -321,6 +328,9 @@ export function App() {
             setExpandedEventId((prev) => (prev === id ? null : id))
           }
           onDeployPatchAndReplay={(id) => void handleDeployPatchAndReplay(id)}
+          onInspectTrace={(traceId, eventId) =>
+            setSelectedTrace({ traceId, eventId })
+          }
           onRunQuickDemo={handleRunQuickDemo}
         />
       </main>
@@ -329,6 +339,11 @@ export function App() {
         open={isModalOpen}
         onClose={() => setIsModalOpen(false)}
         onLaunch={handleLaunchCampaign}
+      />
+
+      <LangfuseTraceModal
+        target={selectedTrace}
+        onClose={() => setSelectedTrace(null)}
       />
     </div>
   );

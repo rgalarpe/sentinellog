@@ -62,11 +62,11 @@ export function DashboardCards({
           </span>
         </header>
 
-        <div className="flex items-center gap-gutter-md">
-          <div className="relative w-32 h-32 shrink-0 flex items-center justify-center">
+        <div className="flex items-center gap-gutter-sm">
+          <div className="relative w-28 h-28 shrink-0 flex items-center justify-center">
             <svg
               viewBox="0 0 120 120"
-              className="w-32 h-32 -rotate-90"
+              className="w-28 h-28 -rotate-90"
               role="img"
               aria-label={`Attack types distribution chart across ${metrics.totalEvents} events`}
             >

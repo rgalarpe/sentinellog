@@ -319,3 +319,52 @@ export const DefenderInspectResponseSchema = z.object({
 export type DefenderInspectResponse = z.infer<
   typeof DefenderInspectResponseSchema
 >;
+
+export const TraceObservationPreviewSchema = z.object({
+  id: z.string(),
+  parentObservationId: z.string().nullable(),
+  type: z.string(),
+  name: z.string(),
+  startTime: z.string(),
+  endTime: z.string(),
+  durationMs: z.number().int().min(0),
+  offsetPct: z.number().min(0).max(100),
+  widthPct: z.number().min(1).max(100),
+  inputUsage: z.number().int().min(0),
+  outputUsage: z.number().int().min(0),
+  totalUsage: z.number().int().min(0),
+  input: z.unknown().nullable(),
+  output: z.unknown().nullable(),
+  metadata: z.record(z.string(), z.unknown()),
+});
+export type TraceObservationPreview = z.infer<
+  typeof TraceObservationPreviewSchema
+>;
+
+export const TraceScorePreviewSchema = z.object({
+  id: z.string(),
+  name: z.string(),
+  value: z.number(),
+  comment: z.string().nullable().optional(),
+});
+export type TraceScorePreview = z.infer<typeof TraceScorePreviewSchema>;
+
+export const TracePreviewResponseSchema = z.object({
+  traceId: z.string(),
+  source: z.enum(["langfuse_live", "local_event_fallback"]),
+  fetchedAt: z.string(),
+  langfuseUrl: z.string().nullable(),
+  projectId: z.string().nullable(),
+  sessionId: z.string().nullable(),
+  environment: z.string(),
+  model: z.string(),
+  provider: z.string(),
+  totalLatencyMs: z.number().int().min(0),
+  inputTokens: z.number().int().min(0),
+  outputTokens: z.number().int().min(0),
+  totalTokens: z.number().int().min(0),
+  tags: z.array(z.string()),
+  observations: z.array(TraceObservationPreviewSchema),
+  scores: z.array(TraceScorePreviewSchema),
+});
+export type TracePreviewResponse = z.infer<typeof TracePreviewResponseSchema>;

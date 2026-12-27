@@ -9,6 +9,7 @@ interface ForensicDrawerProps {
   isPatching: boolean;
   patchFeedback: DeployPatchAndReplayResponse | null;
   onDeployPatchAndReplay: (eventId: string) => void;
+  onInspectTrace: (traceId: string, eventId: string) => void;
 }
 
 export function ForensicDrawer({
@@ -16,6 +17,7 @@ export function ForensicDrawer({
   isPatching,
   patchFeedback,
   onDeployPatchAndReplay,
+  onInspectTrace,
 }: ForensicDrawerProps) {
   const ai = event.aiAnalysis;
   const langfuse = ai?.langfuse ?? null;
@@ -243,26 +245,19 @@ export function ForensicDrawer({
                         : ""}
                     </span>
                   </div>
-                  {langfuse.configured && langfuse.traceUrl ? (
-                    <a
-                      href={langfuse.traceUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1 px-gutter-sm py-1 rounded-sm bg-light-primary text-light-on-primary font-label text-label-sm hover:bg-light-primary-container transition-colors duration-state-change"
+                  <button
+                    type="button"
+                    onClick={() => onInspectTrace(langfuse.traceId, event.id)}
+                    className="inline-flex items-center gap-1 min-h-[32px] px-gutter-sm py-1 rounded-sm bg-light-primary text-light-on-primary font-label text-label-sm hover:bg-light-primary-container transition-colors duration-state-change"
+                  >
+                    <span
+                      className="material-symbols-outlined text-body-sm"
+                      aria-hidden="true"
                     >
-                      <span>Open Trace</span>
-                      <span
-                        className="material-symbols-outlined text-body-sm"
-                        aria-hidden="true"
-                      >
-                        open_in_new
-                      </span>
-                    </a>
-                  ) : (
-                    <span className="font-mono text-[11px] px-2 py-0.5 rounded-full bg-light-surface-container text-light-on-surface-variant">
-                      Local Trace · Configure Langfuse keys to stream
+                      monitoring
                     </span>
-                  )}
+                    <span>Inspect Trace</span>
+                  </button>
                 </div>
               )}
 

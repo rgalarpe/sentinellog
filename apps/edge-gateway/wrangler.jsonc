@@ -27,7 +27,7 @@
     {
       "binding": "DB",
       "database_name": "sentinellog-db",
-      "database_id": "00000000-0000-0000-0000-000000000000",
+      "database_id": "a33f8323-086d-47fa-89e2-89635c94ff66",
       "migrations_dir": "migrations"
     }
   ],
@@ -35,7 +35,7 @@
   "kv_namespaces": [
     {
       "binding": "SENTINELLOG_KV",
-      "id": "00000000000000000000000000000000"
+      "id": "7b83c09bde0047eea4a3322c75a63f90"
     }
   ],
   // Remote Vectorize index provisioned in Step 4 (`sentinellog-mitre`, 384-dim cosine).
@@ -52,7 +52,7 @@
     "ENVIRONMENT": "production",
     "AI_MODEL_ID": "@cf/ibm-granite/granite-4.0-h-micro",
     "EMBEDDING_MODEL_ID": "@cf/baai/bge-small-en-v1.5",
-    "LANGFUSE_BASE_URL": "https://cloud.langfuse.com"
+    "LANGFUSE_BASE_URL": "https://jp.cloud.langfuse.com"
   },
   "observability": {
     "enabled": true,

@@ -7,6 +7,7 @@ import type {
   DeployPatchAndReplayResponse,
   LogsResponse,
   ResetSandboxRequest,
+  TracePreviewResponse,
   UpdatePostureRequest,
   VirtualPatchProposal,
 } from "@sentinellog/shared";
@@ -119,6 +120,16 @@ export function deployPatchAndReplay(
       method: "POST",
       body: JSON.stringify({ eventId, ...(patch ? { patch } : {}) }),
     }
+  );
+}
+
+export function fetchTracePreview(
+  traceId: string,
+  eventId?: string
+): Promise<TracePreviewResponse> {
+  const qs = eventId ? `?eventId=${encodeURIComponent(eventId)}` : "";
+  return requestJson<TracePreviewResponse>(
+    `/api/traces/${encodeURIComponent(traceId)}${qs}`
   );
 }
 
