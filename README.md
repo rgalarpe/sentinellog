@@ -2,7 +2,7 @@
 
 A proof-of-concept (PoC) isolated **Attacker vs. AI Defender** Security Operations Center (SOC) simulator running 100% on **Cloudflare Workers Free ($0 fail-closed)** with **Python `scikit-learn` Edge ML**, **MITRE ATT&CK / ATLAS Vectorize RAG**, **IBM Granite 4.0 H Micro**, operator-approved **AI Virtual Patching**, and **Langfuse Cloud v4 OTel** observability.
 
-**Live Demo:** [sentinellog-edge-gateway.devpoc.workers.dev](https://sentinellog-edge-gateway.devpoc.workers.dev) · **Created by:** Rommel Galarpe ([rommel.is-a.dev](https://rommel.is-a.dev))
+**Live Demo:** [sentinellog.devpoc.workers.dev](https://sentinellog.devpoc.workers.dev) · **Created by:** Rommel Galarpe ([rommel.is-a.dev](https://rommel.is-a.dev))
 
 ## Architecture
 
