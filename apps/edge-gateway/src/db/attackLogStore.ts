@@ -199,6 +199,23 @@ export async function getAttackEventById(
   return row ? rowToAttackEvent(row) : null;
 }
 
+export async function findAttackEventByTraceId(
+  db: D1Database,
+  traceId: string
+): Promise<AttackEvent | null> {
+  await ensureAttackEventsSchema(db);
+  const pattern = `%"traceId":"${traceId}"%`;
+  const row = await db
+    .prepare(
+      "SELECT * FROM attack_events WHERE ai_analysis_json LIKE ? ORDER BY created_at DESC LIMIT 1"
+    )
+    .bind(pattern)
+    .first<AttackEventRow>();
+  if (!row) return null;
+  const event = rowToAttackEvent(row);
+  return event.aiAnalysis?.langfuse?.traceId === traceId ? event : null;
+}
+
 export async function listAttackEvents(
   db: D1Database,
   opts: {

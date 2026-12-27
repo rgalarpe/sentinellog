@@ -126,11 +126,12 @@ export function recordLangfuseTrace(
   // OpenTelemetry specification requires 16-byte (32 lowercase hex) traceId
   const traceId = randomHex(16);
   const configured = isLangfuseConfigured(env);
-  const traceUrl = buildLangfuseTraceUrl(env, traceId, configured);
 
+  // Never expose private Langfuse project IDs or direct console URLs in public responses;
+  // visitors inspect traces through the read-only in-app Langfuse Trace Preview Modal.
   const traceRef: LangfuseTraceRef = {
     traceId,
-    traceUrl,
+    traceUrl: null,
     configured,
     provider: payload.provider,
     model: payload.model,
@@ -461,8 +462,8 @@ function buildFallbackTracePreview(
     traceId,
     source: "local_event_fallback",
     fetchedAt: new Date().toISOString(),
-    langfuseUrl: buildLangfuseTraceUrl(env, traceId, configured),
-    projectId: cleanSecret(env.LANGFUSE_PROJECT_ID) || null,
+    langfuseUrl: null,
+    projectId: null,
     sessionId: event?.campaignId ?? null,
     environment: "production",
     model: lf?.model ?? "@cf/ibm-granite/granite-4.0-h-micro",
@@ -700,8 +701,8 @@ export async function fetchLangfuseTracePreview(
       traceId,
       source: "langfuse_live",
       fetchedAt: new Date().toISOString(),
-      langfuseUrl: buildLangfuseTraceUrl(env, traceId, configured),
-      projectId,
+      langfuseUrl: null,
+      projectId: null,
       sessionId,
       environment,
       model,

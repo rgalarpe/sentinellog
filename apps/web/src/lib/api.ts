@@ -17,7 +17,6 @@ export interface HealthResponse {
   service: string;
   model: string;
   langfuseConfigured: boolean;
-  langfuseBaseUrl: string;
   bindings: {
     defenderProxy: boolean;
     sandboxTarget: boolean;

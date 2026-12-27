@@ -21,6 +21,7 @@ import { buildDeterministicVirtualPatch } from "../ai/patchValidator.js";
 import {
   clearAllAttackEvents,
   computeDashboardMetrics,
+  findAttackEventByTraceId,
   getAttackEventById,
   insertAttackEvent,
   listAttackEvents,
@@ -37,6 +38,18 @@ import {
 } from "../orchestrator/payloadCatalog.js";
 
 const CAMPAIGNS_PER_MIN_LIMIT = 12;
+const STEPS_PER_MIN_LIMIT = 60;
+const PATCHES_PER_MIN_LIMIT = 15;
+const MUTATIONS_PER_MIN_LIMIT = 20;
+const TRACES_PER_MIN_LIMIT = 30;
+
+function extractClientIp(headers: { header: (name: string) => string | undefined }): string {
+  return (
+    headers.header("cf-connecting-ip") ??
+    headers.header("x-forwarded-for")?.split(",")[0]?.trim() ??
+    "127.0.0.1"
+  );
+}
 
 function formatUtcTimestamp(date = new Date()): string {
   const pad = (n: number) => String(n).padStart(2, "0");
@@ -47,26 +60,28 @@ function formatUtcTimestamp(date = new Date()): string {
   )}`;
 }
 
-async function checkPerIpCampaignRateLimit(
+async function checkPerIpRateLimit(
   kv: KVNamespace | undefined,
-  clientIp: string
+  scope: string,
+  clientIp: string,
+  limitPerMin: number
 ): Promise<{ allowed: boolean; remaining: number }> {
-  if (!kv) return { allowed: true, remaining: CAMPAIGNS_PER_MIN_LIMIT };
+  if (!kv) return { allowed: true, remaining: limitPerMin };
   const minuteBucket = Math.floor(Date.now() / 60_000);
-  const key = `rl:campaign:${clientIp}:${minuteBucket}`;
+  const key = `rl:${scope}:${clientIp}:${minuteBucket}`;
   try {
     const raw = await kv.get(key);
     const current = raw ? Number.parseInt(raw, 10) || 0 : 0;
-    if (current >= CAMPAIGNS_PER_MIN_LIMIT) {
+    if (current >= limitPerMin) {
       return { allowed: false, remaining: 0 };
     }
     await kv.put(key, String(current + 1), { expirationTtl: 120 });
     return {
       allowed: true,
-      remaining: Math.max(0, CAMPAIGNS_PER_MIN_LIMIT - (current + 1)),
+      remaining: Math.max(0, limitPerMin - (current + 1)),
     };
   } catch {
-    return { allowed: true, remaining: CAMPAIGNS_PER_MIN_LIMIT };
+    return { allowed: true, remaining: limitPerMin };
   }
 }
 
@@ -114,7 +129,6 @@ export function createApiRoutes() {
       service: "sentinellog-edge-gateway",
       model: c.env.AI_MODEL_ID || "@cf/ibm-granite/granite-4.0-h-micro",
       langfuseConfigured: isLangfuseConfigured(c.env),
-      langfuseBaseUrl: c.env.LANGFUSE_BASE_URL || "https://cloud.langfuse.com",
       bindings: {
         defenderProxy: defenderOk,
         sandboxTarget: sandboxOk,
@@ -145,19 +159,43 @@ export function createApiRoutes() {
   });
 
   api.get("/traces/:traceId", async (c) => {
+    const rl = await checkPerIpRateLimit(
+      c.env.SENTINELLOG_KV,
+      "traces",
+      extractClientIp(c.req),
+      TRACES_PER_MIN_LIMIT
+    );
+    if (!rl.allowed) {
+      return c.json(
+        { error: "Trace preview rate limit exceeded. Try again in 60 seconds." },
+        429
+      );
+    }
+
     const traceId = (c.req.param("traceId") ?? "").trim();
-    if (!/^[a-f0-9-]{16,64}$/i.test(traceId)) {
+    if (!/^[a-f0-9]{32}$/i.test(traceId)) {
       return c.json({ error: "Invalid traceId format" }, 400);
     }
+
+    // Enforce trace ownership: only allow reading traces belonging to a recorded SentinelLog event
     const eventId = c.req.query("eventId");
-    const fallbackEvent = eventId
+    let matchedEvent = eventId
       ? await getAttackEventById(c.env.DB, eventId)
       : null;
+    if (matchedEvent && matchedEvent.aiAnalysis?.langfuse?.traceId !== traceId) {
+      matchedEvent = null;
+    }
+    if (!matchedEvent) {
+      matchedEvent = await findAttackEventByTraceId(c.env.DB, traceId);
+    }
+    if (!matchedEvent) {
+      return c.json({ error: "Trace not found in SentinelLog event log" }, 404);
+    }
 
     const preview = await fetchLangfuseTracePreview(
       c.env,
       traceId,
-      fallbackEvent
+      matchedEvent
     );
     return c.json(preview);
   });
@@ -171,6 +209,16 @@ export function createApiRoutes() {
   });
 
   api.patch("/posture", async (c) => {
+    const rl = await checkPerIpRateLimit(
+      c.env.SENTINELLOG_KV,
+      "posture",
+      extractClientIp(c.req),
+      MUTATIONS_PER_MIN_LIMIT
+    );
+    if (!rl.allowed) {
+      return c.json({ error: "Posture update rate limit exceeded." }, 429);
+    }
+
     const raw = await c.req.json().catch(() => null);
     const parsed = UpdatePostureRequestSchema.safeParse(raw);
     if (!parsed.success) {
@@ -193,14 +241,11 @@ export function createApiRoutes() {
   });
 
   api.post("/campaigns/plan", async (c) => {
-    const clientIp =
-      c.req.header("cf-connecting-ip") ??
-      c.req.header("x-forwarded-for")?.split(",")[0]?.trim() ??
-      "127.0.0.1";
-
-    const rl = await checkPerIpCampaignRateLimit(
+    const rl = await checkPerIpRateLimit(
       c.env.SENTINELLOG_KV,
-      clientIp
+      "campaign",
+      extractClientIp(c.req),
+      CAMPAIGNS_PER_MIN_LIMIT
     );
     if (!rl.allowed) {
       return c.json(
@@ -236,6 +281,22 @@ export function createApiRoutes() {
   });
 
   api.post("/campaigns/step", async (c) => {
+    const rl = await checkPerIpRateLimit(
+      c.env.SENTINELLOG_KV,
+      "step",
+      extractClientIp(c.req),
+      STEPS_PER_MIN_LIMIT
+    );
+    if (!rl.allowed) {
+      return c.json(
+        {
+          error:
+            "Per-IP step execution rate limit exceeded. Wait 60 seconds before continuing.",
+        },
+        429
+      );
+    }
+
     const raw = await c.req.json().catch(() => null);
     const parsed = CampaignStepExecuteRequestSchema.safeParse(raw);
     if (!parsed.success) {
@@ -274,6 +335,19 @@ export function createApiRoutes() {
   });
 
   api.post("/patches/deploy-and-replay", async (c) => {
+    const rl = await checkPerIpRateLimit(
+      c.env.SENTINELLOG_KV,
+      "patch",
+      extractClientIp(c.req),
+      PATCHES_PER_MIN_LIMIT
+    );
+    if (!rl.allowed) {
+      return c.json(
+        { error: "Virtual patch rate limit exceeded. Wait 60 seconds." },
+        429
+      );
+    }
+
     const raw = await c.req.json().catch(() => null);
     const parsed = DeployPatchAndReplayRequestSchema.safeParse(raw);
     if (!parsed.success) {
@@ -288,8 +362,9 @@ export function createApiRoutes() {
       return c.json({ error: "Original attack event not found" }, 404);
     }
 
+    // Security: Always derive virtual patch strictly server-side from the stored
+    // AI triage / deterministic rule synthesizer — never accept arbitrary client patches.
     const proposal =
-      parsed.data.patch ??
       original.aiAnalysis?.suggestedPatch ??
       buildDeterministicVirtualPatch({
         attackType: original.attackType,
@@ -379,6 +454,16 @@ export function createApiRoutes() {
   });
 
   api.post("/sandbox/reset", async (c) => {
+    const rl = await checkPerIpRateLimit(
+      c.env.SENTINELLOG_KV,
+      "reset",
+      extractClientIp(c.req),
+      CAMPAIGNS_PER_MIN_LIMIT
+    );
+    if (!rl.allowed) {
+      return c.json({ error: "Sandbox reset rate limit exceeded." }, 429);
+    }
+
     const raw = await c.req.json().catch(() => ({}));
     const parsed = ResetSandboxRequestSchema.safeParse(raw);
     const opts = parsed.success

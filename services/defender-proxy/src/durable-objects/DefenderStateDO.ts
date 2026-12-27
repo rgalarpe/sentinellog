@@ -213,6 +213,22 @@ export class DefenderStateDO extends DurableObject<Env> {
       };
     }
 
+    const existingPatches = this.readPostureSync().activePatches;
+    const duplicate = existingPatches.find(
+      (p) =>
+        p.targetField === proposal.targetField &&
+        p.matchType === proposal.matchType &&
+        p.pattern.trim().toLowerCase() === proposal.pattern.trim().toLowerCase()
+    );
+    if (duplicate) {
+      return {
+        deployed: true,
+        patch: duplicate,
+        regression,
+        posture: this.readPostureSync(),
+      };
+    }
+
     const id = `VP-${crypto.randomUUID().slice(0, 8).toUpperCase()}`;
     const createdAt = new Date().toISOString();
     const rule: VirtualPatchRule = {
@@ -228,6 +244,16 @@ export class DefenderStateDO extends DurableObject<Env> {
       id,
       JSON.stringify(rule),
       createdAt
+    );
+
+    // Keep active virtual patch storage strictly bounded to latest 20 rules
+    this.ctx.storage.sql.exec(
+      `DELETE FROM virtual_patches
+       WHERE id NOT IN (
+         SELECT id FROM virtual_patches
+         ORDER BY created_at DESC
+         LIMIT 20
+       )`
     );
 
     return {
