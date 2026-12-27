@@ -1,6 +1,8 @@
 # SentinelLog — AI SOC Threat Detection & Active Defense Console
 
-An isolated **Attacker vs. AI Defender** Security Operations Center (SOC) workbench running 100% on **Cloudflare Workers Free (\$0 fail-closed)** with **Python `scikit-learn` Edge ML**, **MITRE ATT&CK Vectorize RAG**, **IBM Granite 4.0 H Micro**, closed-loop **AI Virtual Patching**, and **Langfuse Cloud** observability.
+A proof-of-concept (PoC) isolated **Attacker vs. AI Defender** Security Operations Center (SOC) simulator running 100% on **Cloudflare Workers Free ($0 fail-closed)** with **Python `scikit-learn` Edge ML**, **MITRE ATT&CK / ATLAS Vectorize RAG**, **IBM Granite 4.0 H Micro**, operator-approved **AI Virtual Patching**, and **Langfuse Cloud v4 OTel** observability.
+
+**Live Demo:** [sentinellog-edge-gateway.devpoc.workers.dev](https://sentinellog-edge-gateway.devpoc.workers.dev) · **Created by:** Rommel Galarpe ([rommel.is-a.dev](https://rommel.is-a.dev))
 
 ## Architecture
 
@@ -16,7 +18,7 @@ flowchart LR
     Vec["Cloudflare Vectorize (MITRE ATT&CK & OWASP RAG)"]
     KV["Cloudflare KV (Per-IP Rate Limits & AI Cache)"]
     AI["Cloudflare Workers AI (@cf/ibm-granite/granite-4.0-h-micro)"]
-    LF["Langfuse Cloud (Async Traces via waitUntil + Forensic Deep Links)"]
+    LF["Langfuse Cloud v4 OTel (Async Traces via waitUntil + In-App Trace Modal)"]
 
     Browser -->|"Same-Origin /api/* (Benign JSON Steps)"| Orch
     Orch -->|"Private Service Binding"| Def
@@ -32,9 +34,10 @@ flowchart LR
 
 ## Key Engineering Highlights
 - **Zero Public Attack Traffic & Zero Blast Radius:** Browser sends only benign JSON campaign commands; raw probes execute exclusively over private Cloudflare Service Bindings targeting `workers_dev: false` internal Workers with JSON-only `nosniff` responses. Remote Wrangler commands are gated by `scripts/verify-cf-account.mjs` targeting a dedicated secondary free Cloudflare account.
-- **Exact Python-to-Edge ML Parity:** `ml/train_isolation_forest.py` trains a 64-tree `scikit-learn` `IsolationForest` exported as a `35 KB` compact JSON forest (`isolation_forest_v1.json`) and evaluated in TypeScript (`~0.2ms` CPU) with `< 1e-4` numerical parity verified by `pytest`.
-- **Neuro-Symbolic AI Virtual Patching:** IBM Granite 4.0 proposes Zod-validated, ReDoS-free virtual patch rules (`contains_ci` / `token_sequence` / `header_key_value`) that must pass a **5-request Benign Regression Suite** (0 false positives) before activation in `DefenderStateDO` and live payload replay.
-- **First-Class Langfuse Observability:** Non-blocking REST ingestion via `ctx.waitUntil()` records trace, MITRE RAG span, IBM Granite generation, and ML score, exposing direct trace deep links inside every AI-triaged row's Forensic Drawer.
+- **Exact Python-to-Edge ML Parity:** `ml/train_isolation_forest.py` trains a 64-tree `scikit-learn` `IsolationForest` exported as a `37 KB` compact JSON forest (`isolation_forest_v1.json`) and evaluated in TypeScript (`~0.2ms` CPU) with `< 1e-4` numerical parity verified by `pytest`.
+- **Neuro-Symbolic AI Virtual Patching:** IBM Granite 4.0 proposes Zod-validated, ReDoS-free virtual patch rules (`contains_ci` / `token_sequence` / `header_key_value`) that must pass a **5-request Benign Regression Suite** (0 false positives) before operator-approved activation in `DefenderStateDO` and live payload replay.
+- **First-Class Langfuse Observability:** Non-blocking OpenTelemetry v4 ingestion via `ctx.waitUntil()` records `AGENT` → `RETRIEVER` → `GENERATION` spans and ML scores, viewable directly inside the console via the read-only **Langfuse Trace Preview Modal**.
+- **10 Sandbox Traffic Vectors & Built-In User Manual:** Covers SQLi, Credential Stuffing, XSS, Path Traversal, API Burst, Command Injection, Indirect Prompt Injection (`AML.T0051`), IDOR / Broken Access Control (`T1078`), JWT Token Tampering (`T1550.001`), and Benign Baseline traffic, with a dedicated in-app About & User Manual modal.
 
 ## Workspace Layout
 - `apps/web` — Light Mode operational console (Google Stitch `1203323594193172758`)
@@ -43,7 +46,7 @@ flowchart LR
 - `services/sandbox-target` — Private JSON-only target + `SandboxDBDO` SQLite canary vault
 - `packages/shared` — Shared Zod v4 schemas & deterministic 10-feature HTTP extractor
 - `ml/` — Python `scikit-learn` training script, corpus generator & parity tests
-- `evals/` — 14-case automated security benchmark (`npm run evals`)
+- `evals/` — 18-case automated security benchmark (`npm run evals`)
 - `docs/adr/` — Architecture Decision Records (`ADR-001` through `ADR-003`)
 
 ## Local Development & Verification
@@ -53,7 +56,7 @@ flowchart LR
 npm install
 npm run build
 
-# Run all TypeScript checks, unit tests, and 14-case security evals
+# Run all TypeScript checks, unit tests, and 18-case security evals
 npm run typecheck
 npm test
 npm run evals
@@ -65,3 +68,9 @@ ml/.venv/bin/pytest ml/tests -v
 # Start all 3 Workers locally with live Service Bindings on http://127.0.0.1:8787
 npm run dev:workers
 ```
+
+## Author & Usage Notice (All Rights Reserved)
+
+Copyright © 2026 **Rommel Galarpe** ([rommel.is-a.dev](https://rommel.is-a.dev)). All rights reserved.
+
+This repository is made **source-available solely for portfolio review, hiring evaluation, and technical reference**. No license is granted to copy, modify, redistribute, redeploy, or claim this project or its assets as your own without explicit written permission from the author.
