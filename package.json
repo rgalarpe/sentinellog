@@ -1,0 +1,38 @@
+{
+  "name": "sentinellog",
+  "version": "1.0.0",
+  "private": true,
+  "description": "SentinelLog — AI SOC Threat Detection & Active Defense Console",
+  "type": "module",
+  "workspaces": [
+    "packages/*",
+    "apps/*",
+    "services/*"
+  ],
+  "scripts": {
+    "dev:web": "npm run dev --workspace=@sentinellog/web",
+    "dev:workers": "wrangler dev -c apps/edge-gateway/wrangler.jsonc -c services/defender-proxy/wrangler.jsonc -c services/sandbox-target/wrangler.jsonc --port 8787 --var ENVIRONMENT:local",
+    "build": "npm run build --workspace=@sentinellog/shared && npm run build --workspace=@sentinellog/web",
+    "typecheck": "npm run typecheck --workspace=@sentinellog/shared && npm run typecheck --workspace=@sentinellog/sandbox-target && npm run typecheck --workspace=@sentinellog/defender-proxy && npm run typecheck --workspace=@sentinellog/edge-gateway && npm run typecheck --workspace=@sentinellog/web",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "evals": "tsx evals/run_evals.ts",
+    "cf:types": "npm run cf:types --workspace=@sentinellog/sandbox-target && npm run cf:types --workspace=@sentinellog/defender-proxy && npm run cf:types --workspace=@sentinellog/edge-gateway",
+    "verify:cf": "node scripts/verify-cf-account.mjs",
+    "cf:whoami": "node scripts/verify-cf-account.mjs --exec -- wrangler whoami",
+    "deploy:sandbox": "node scripts/verify-cf-account.mjs --live --exec -- wrangler deploy --config services/sandbox-target/wrangler.jsonc",
+    "deploy:defender": "node scripts/verify-cf-account.mjs --live --exec -- wrangler deploy --config services/defender-proxy/wrangler.jsonc",
+    "deploy:gateway": "npm run build --workspace=@sentinellog/web && node scripts/verify-cf-account.mjs --live --exec -- wrangler deploy --config apps/edge-gateway/wrangler.jsonc",
+    "seed:mitre": "node scripts/seed-mitre-vectorize.mjs"
+  },
+  "devDependencies": {
+    "@types/node": "^20.19.0",
+    "tsx": "^4.19.3",
+    "typescript": "^5.9.3",
+    "vitest": "^4.1.12",
+    "wrangler": "4.85.0"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  }
+}

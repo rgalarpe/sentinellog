@@ -1,0 +1,54 @@
+name: SentinelLog CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  verify-ts:
+    name: TypeScript, Build, Unit Tests & Evals
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: "npm"
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build shared package and web UI
+        run: npm run build
+
+      - name: Typecheck all workspaces
+        run: npm run typecheck
+
+      - name: Run Vitest unit & contract tests
+        run: npm test
+
+      - name: Run 12-case Security Eval Benchmark
+        run: npm run evals
+
+  verify-ml:
+    name: Python IsolationForest Training & Parity Tests
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install Python ML dependencies
+        run: pip install -r ml/requirements.txt
+
+      - name: Run Pytest ML & Parity Suite
+        run: pytest ml/tests -v

@@ -1,0 +1,34 @@
+# Dependencies
+node_modules/
+.pnpm-store/
+
+# Build & Runtime Outputs
+dist/
+build/
+.wrangler/
+.vite/
+coverage/
+*.tsbuildinfo
+
+# Secrets & Environment (NEVER commit credentials or secondary account tokens)
+.env
+.env.local
+.env.*.local
+.dev.vars
+.dev.vars.*
+apps/edge-gateway/.dev.vars
+services/defender-proxy/.dev.vars
+services/sandbox-target/.dev.vars
+
+# Python Virtual Environment & Cache
+ml/.venv/
+ml/__pycache__/
+ml/**/__pycache__/
+.pytest_cache/
+*.pyc
+
+# Logs & OS Artifacts
+*.log
+npm-debug.log*
+.DS_Store
+Thumbs.db

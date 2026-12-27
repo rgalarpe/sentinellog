@@ -1,0 +1,16 @@
+{
+  "name": "@sentinellog/edge-gateway",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "wrangler dev",
+    "typecheck": "tsc --noEmit",
+    "cf:types": "wrangler types --env-interface Env"
+  },
+  "dependencies": {
+    "@sentinellog/shared": "1.0.0",
+    "hono": "^4.13.28",
+    "zod": "^4.6.7"
+  }
+}

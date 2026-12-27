@@ -1,0 +1,41 @@
+{
+  "$schema": "../../node_modules/wrangler/config-schema.json",
+  "name": "sentinellog-defender-proxy",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-05-01",
+  "compatibility_flags": ["nodejs_compat"],
+  // MANDATORY AUP GUARDRAIL: Zero public URL or external route exposure.
+  // Reachable strictly via Cloudflare Service Bindings from edge-gateway.
+  "workers_dev": false,
+  "durable_objects": {
+    "bindings": [
+      {
+        "name": "DEFENDER_STATE",
+        "class_name": "DefenderStateDO"
+      }
+    ]
+  },
+  "migrations": [
+    {
+      "tag": "v1",
+      "new_sqlite_classes": ["DefenderStateDO"]
+    }
+  ],
+  "services": [
+    {
+      "binding": "SANDBOX_TARGET",
+      "service": "sentinellog-sandbox-target"
+    }
+  ],
+  "observability": {
+    "enabled": true,
+    "logs": {
+      "enabled": true,
+      "head_sampling_rate": 1
+    },
+    "traces": {
+      "enabled": true,
+      "head_sampling_rate": 0.1
+    }
+  }
+}

@@ -1,0 +1,35 @@
+{
+  "$schema": "../../node_modules/wrangler/config-schema.json",
+  "name": "sentinellog-sandbox-target",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-05-01",
+  "compatibility_flags": ["nodejs_compat"],
+  // MANDATORY AUP GUARDRAIL: Zero public URL or external route exposure.
+  // Reachable strictly via Cloudflare Service Bindings.
+  "workers_dev": false,
+  "durable_objects": {
+    "bindings": [
+      {
+        "name": "SANDBOX_DB",
+        "class_name": "SandboxDBDO"
+      }
+    ]
+  },
+  "migrations": [
+    {
+      "tag": "v1",
+      "new_sqlite_classes": ["SandboxDBDO"]
+    }
+  ],
+  "observability": {
+    "enabled": true,
+    "logs": {
+      "enabled": true,
+      "head_sampling_rate": 1
+    },
+    "traces": {
+      "enabled": true,
+      "head_sampling_rate": 0.1
+    }
+  }
+}

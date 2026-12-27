@@ -1,0 +1,282 @@
+@import "tailwindcss";
+
+/*
+ * SentinelLog — Light Mode Operational Design System
+ * Faithfully aligned to Google Stitch project 1203323594193172758
+ * (`SentinelLog - Design System` + screen `SOC Threat Detection Console`).
+ * Strictly Light Mode only (no dark mode toggle).
+ */
+@theme {
+  /* Semantic Accents & Surfaces (Light Mode Only) */
+  --color-success: #15803d;
+  --color-on-success: #ffffff;
+  --color-warning: #b45309;
+  --color-on-warning: #ffffff;
+
+  --color-light-primary: #00652c;
+  --color-light-on-primary: #ffffff;
+  --color-light-primary-container: #15803d;
+  --color-light-on-primary-container: #d3ffd5;
+
+  --color-light-secondary: #ac3400;
+  --color-light-on-secondary: #ffffff;
+  --color-light-secondary-container: #fd6b36;
+  --color-light-on-secondary-container: #5d1900;
+
+  --color-light-tertiary: #97344a;
+  --color-light-on-tertiary: #ffffff;
+  --color-light-tertiary-container: #b64c62;
+  --color-light-on-tertiary-container: #fff1f1;
+
+  --color-light-error: #ba1a1a;
+  --color-light-on-error: #ffffff;
+  --color-light-error-container: #ffdad6;
+  --color-light-on-error-container: #93000a;
+
+  --color-light-background: #f7faf9;
+  --color-light-on-background: #181c1c;
+  --color-light-surface: #f7faf9;
+  --color-light-surface-dim: #d7dbda;
+  --color-light-surface-bright: #f7faf9;
+  --color-light-surface-container-lowest: #ffffff;
+  --color-light-surface-container-low: #f1f4f3;
+  --color-light-surface-container: #ebeeed;
+  --color-light-surface-container-high: #e6e9e8;
+  --color-light-surface-container-highest: #e0e3e2;
+  --color-light-on-surface: #181c1c;
+  --color-light-surface-variant: #dae6d7;
+  --color-light-on-surface-variant: #3f493f;
+  --color-light-outline: #6f7a6e;
+  --color-light-outline-variant: #becabc;
+  --color-light-inverse-surface: #2d3131;
+  --color-light-inverse-on-surface: #eef1f0;
+  --color-light-inverse-primary: #79db8d;
+
+  /* Typography */
+  --font-display: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+  --font-headline: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+  --font-title: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+  --font-body: "Rubik", system-ui, -apple-system, sans-serif;
+  --font-label: "Rubik", system-ui, -apple-system, sans-serif;
+  --font-mono: "Fira Code", ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  /* Type Scale */
+  --text-display-lg: 2.25rem;
+  --text-display-lg--line-height: 2.75rem;
+  --text-display-lg--letter-spacing: -0.03125rem;
+  --text-display-lg--font-weight: 700;
+
+  --text-headline-lg: 1.5rem;
+  --text-headline-lg--line-height: 2rem;
+  --text-headline-lg--letter-spacing: -0.015625rem;
+  --text-headline-lg--font-weight: 700;
+
+  --text-headline-md: 1.125rem;
+  --text-headline-md--line-height: 1.625rem;
+  --text-headline-md--letter-spacing: -0.009375rem;
+  --text-headline-md--font-weight: 600;
+
+  --text-title-md: 0.9375rem;
+  --text-title-md--line-height: 1.375rem;
+  --text-title-md--letter-spacing: 0;
+  --text-title-md--font-weight: 600;
+
+  --text-body-md: 0.875rem;
+  --text-body-md--line-height: 1.25rem;
+  --text-body-md--letter-spacing: 0;
+  --text-body-md--font-weight: 400;
+
+  --text-body-sm: 0.75rem;
+  --text-body-sm--line-height: 1.125rem;
+  --text-body-sm--letter-spacing: 0.00625rem;
+  --text-body-sm--font-weight: 400;
+
+  --text-label-lg: 0.875rem;
+  --text-label-lg--line-height: 1.25rem;
+  --text-label-lg--letter-spacing: 0.00625rem;
+  --text-label-lg--font-weight: 500;
+
+  --text-label-sm: 0.75rem;
+  --text-label-sm--line-height: 1rem;
+  --text-label-sm--letter-spacing: 0.025rem;
+  --text-label-sm--font-weight: 500;
+
+  --text-mono-sm: 0.75rem;
+  --text-mono-sm--line-height: 1.125rem;
+  --text-mono-sm--letter-spacing: 0;
+  --text-mono-sm--font-weight: 400;
+
+  /* Spacing Rhythm (4px / 8px) */
+  --spacing-gutter-xs: 4px;
+  --spacing-gutter-sm: 8px;
+  --spacing-gutter-md: 16px;
+  --spacing-gutter-lg: 24px;
+  --spacing-gutter-xl: 32px;
+
+  /* Shapes */
+  --radius-sm: 6px;
+  --radius-DEFAULT: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --radius-full: 9999px;
+
+  /* Motion */
+  --duration-state-change: 120ms;
+  --duration-surface-enter: 200ms;
+  --duration-surface-exit: 150ms;
+  --ease-state-change: ease-out;
+  --ease-surface-enter: cubic-bezier(0.2, 0, 0, 1);
+  --ease-surface-exit: cubic-bezier(0.3, 0, 1, 1);
+}
+
+:root {
+  color-scheme: light;
+}
+
+.material-symbols-outlined {
+  display: inline-block;
+  width: 1em;
+  height: 1em;
+  line-height: 1 !important;
+  box-sizing: content-box;
+  overflow: hidden;
+  white-space: nowrap;
+  direction: ltr;
+  vertical-align: middle;
+  font-variation-settings: "FILL" 0, "wght" 400, "GRAD" 0, "opsz" 24;
+}
+
+/* Canonical accessible visually-hidden utility (keeps focusable skip links visible on focus) */
+.visually-hidden:where(:not(:focus-within, :active)) {
+  position: absolute !important;
+  clip-path: inset(50%) !important;
+  overflow: hidden !important;
+  width: 1px !important;
+  height: 1px !important;
+  margin: -1px !important;
+  padding: 0 !important;
+  border: 0 !important;
+  white-space: nowrap !important;
+}
+
+.skip-link:focus-visible {
+  position: fixed;
+  top: 12px;
+  left: 12px;
+  z-index: 60;
+  background-color: #00652c;
+  color: #ffffff;
+  padding: 8px 14px;
+  border-radius: 6px;
+  font-size: 0.875rem;
+  font-weight: 500;
+  outline: 2px solid #181c1c;
+  outline-offset: 2px;
+}
+
+/* High-contrast keyboard focus rings across all interactive controls */
+:where(a:any-link, button, input, select, summary, [tabindex="0"]):focus-visible {
+  outline: 2px solid #00652c;
+  outline-offset: 2px;
+}
+
+/*
+ * Native <dialog> Top-Layer Scroll Containment & Entry/Exit Transitions
+ * (Modern Web Guidance: overscroll-behavior + @starting-style + allow-discrete)
+ */
+dialog.sentinel-dialog {
+  opacity: 0;
+  transition-property: opacity, transform, display, overlay;
+  transition-duration: 180ms;
+  transition-timing-function: cubic-bezier(0.2, 0, 0, 1);
+  transition-behavior: allow-discrete;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  dialog.sentinel-dialog {
+    transform: translateY(6px) scale(0.985);
+  }
+}
+
+dialog.sentinel-dialog:modal {
+  overscroll-behavior: contain;
+}
+
+dialog.sentinel-dialog[open]:where(:not([data-closing])) {
+  opacity: 1;
+
+  @starting-style {
+    opacity: 0;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    transform: translateY(0) scale(1);
+
+    @starting-style {
+      transform: translateY(6px) scale(0.985);
+    }
+  }
+}
+
+dialog.sentinel-dialog::backdrop {
+  background-color: rgb(24 28 28 / 0);
+  overflow: hidden;
+  overscroll-behavior: contain;
+  transition-property: background-color, display, overlay;
+  transition-duration: 180ms;
+  transition-timing-function: ease-out;
+  transition-behavior: allow-discrete;
+}
+
+dialog.sentinel-dialog[open]:where(:not([data-closing]))::backdrop {
+  background-color: rgb(24 28 28 / 0.45);
+
+  @starting-style {
+    background-color: rgb(24 28 28 / 0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  dialog.sentinel-dialog,
+  dialog.sentinel-dialog::backdrop {
+    transition-duration: 80ms;
+  }
+}
+
+/* Accessible Scrollable Table Container with Sticky Header */
+.table-scroll-region {
+  overflow-x: auto;
+  max-inline-size: 100%;
+  container-type: inline-size;
+}
+
+.table-scroll-region thead {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 1;
+}
+
+/* Styled native progress bar for active attack waves */
+progress.wave-progress {
+  appearance: none;
+  height: 6px;
+  border-radius: 9999px;
+  overflow: hidden;
+  background-color: #ebeeed;
+}
+
+progress.wave-progress::-webkit-progress-bar {
+  background-color: #ebeeed;
+  border-radius: 9999px;
+}
+
+progress.wave-progress::-webkit-progress-value {
+  background-color: #ac3400;
+  border-radius: 9999px;
+  transition: width 150ms ease-out;
+}
+
+progress.wave-progress::-moz-progress-bar {
+  background-color: #ac3400;
+  border-radius: 9999px;
+}
